@@ -1,3 +1,7 @@
+<script>
+  window._csrf_token = "{{ frappe.session.csrf_token }}";
+  window.csrf_token = "{{ frappe.session.csrf_token }}";
+</script>
 {% raw %}
 <!DOCTYPE html>
 <html lang="en">
@@ -11,7 +15,7 @@
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
 <script src="https://unpkg.com/vue-router@4"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode/1.4.4/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.1/build/qrcode.min.js"></script>
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
@@ -183,8 +187,6 @@ body {
   justify-content: center;
 }
 
-.nav-logo-mark svg { color: white; }
-
 .nav-brand-name {
   font-size: 18px;
   font-weight: 700;
@@ -208,7 +210,6 @@ body {
 /* ============================================================
    BUTTONS — Component Specs
    ============================================================ */
-/* Primary: bg #14F1B1, color #05133C */
 .btn-primary {
   display: inline-flex;
   align-items: center;
@@ -236,9 +237,8 @@ body {
   transform: translateY(-1px);
 }
 .btn-primary:active { transform: translateY(0); }
-.btn-primary:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+.btn-primary:disabled { opacity: 0.55; cursor: not-allowed; transform: none; box-shadow: none; }
 
-/* Secondary: bg #05133C, color #FFFFFF */
 .btn-secondary {
   display: inline-flex;
   align-items: center;
@@ -265,7 +265,6 @@ body {
   transform: translateY(-1px);
 }
 
-/* Tertiary: bg #FFFFFF, color #05133C, border */
 .btn-tertiary {
   display: inline-flex;
   align-items: center;
@@ -469,7 +468,7 @@ body {
    ============================================================ */
 .events-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
   gap: var(--xl);
 }
 
@@ -584,7 +583,6 @@ body {
   gap: var(--m);
 }
 
-.event-price-display { }
 .event-price-amount {
   font-size: 24px;
   font-weight: 700;
@@ -616,7 +614,7 @@ body {
    ============================================================ */
 .skeleton-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
   gap: var(--xl);
 }
 
@@ -938,44 +936,6 @@ body {
 
 .success-body { padding: var(--xl); }
 
-/* QR Section */
-.qr-section {
-  text-align: center;
-  padding: var(--xl);
-  background: var(--gray-100);
-  border-radius: var(--r-lg);
-  margin-bottom: var(--l);
-}
-
-.qr-label {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--gray-400);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  margin-bottom: var(--l);
-}
-
-.qr-frame {
-  display: inline-block;
-  padding: 14px;
-  background: var(--white);
-  border-radius: var(--r-lg);
-  box-shadow: var(--shadow-card);
-  border: 1px solid var(--gray-100);
-}
-
-.qr-hint {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--s);
-  font-size: 13px;
-  color: var(--gray-400);
-  margin-top: var(--m);
-  font-weight: 500;
-}
-
 /* Details Grid */
 .details-grid {
   display: grid;
@@ -1037,14 +997,14 @@ body {
 .anim-in { animation: fadeInDown 0.45s ease both; }
 
 /* ============================================================
-   RESPONSIVE
+   RESPONSIVE & OVERRIDES
    ============================================================ */
 @media (max-width: 768px) {
   .main { padding: var(--2xl) var(--l) 64px; }
   .hero { padding: var(--2xl) 0 var(--xl); }
   .hero-title { font-size: 32px; }
   .hero-sub { font-size: 16px; }
-  .events-grid, .skeleton-grid { grid-template-columns: 1fr; }
+  .events-grid { grid-template-columns: 1fr; }
   .details-grid { grid-template-columns: 1fr; }
   .hero-stats { gap: var(--l); }
   .stat-divider { display: none; }
@@ -1054,7 +1014,21 @@ body {
   .booking-body { padding: var(--l); }
   .success-header { padding: var(--2xl) var(--l) var(--l); }
   .success-body { padding: var(--l); }
-  .qr-section { padding: var(--l); }
+}
+
+/* Chatbot Styles */
+.chatbot-bubble {
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.chatbot-bubble:hover {
+  transform: translateY(-2px) scale(1.05);
+}
+.chatbot-box {
+  animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(20px) scale(0.95); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
 }
 </style>
 </head>
@@ -1086,6 +1060,55 @@ body {
     <router-view></router-view>
   </main>
 
+  <!-- FLOATING CHATBOT WIDGET -->
+  <div class="fixed bottom-6 right-6 flex flex-col items-end z-50">
+    <div v-if="chatOpen" class="chatbot-box bg-zinc-950 w-80 h-[400px] shadow-2xl rounded-2xl border border-zinc-800 flex flex-col overflow-hidden mb-4">
+      <!-- Header -->
+      <div class="bg-gradient-to-r from-[#05133C] to-[#091526] text-white p-4 font-bold border-b border-zinc-800 flex justify-between items-center select-none">
+        <div class="flex items-center gap-2">
+          <div class="w-2.5 h-2.5 bg-[#14F1B1] rounded-full animate-pulse"></div>
+          <span class="text-sm font-semibold tracking-tight">BizAxl Support Bot</span>
+        </div>
+        <button @click="chatOpen = false" class="text-zinc-400 hover:text-white transition-colors">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      
+      <!-- Message Area -->
+      <div class="flex-1 p-4 overflow-y-auto bg-zinc-900/60 flex flex-col gap-3 scroll-smooth" id="chatbox">
+        <div v-for="(msg, i) in chatMessages" :key="i" :class="msg.sender === 'bot' ? 'self-start' : 'self-end'" class="max-w-[85%] flex">
+          <span :class="msg.sender === 'bot' ? 'bg-zinc-800 text-zinc-100 rounded-tl-none border border-zinc-700/30' : 'bg-[#14F1B1] text-[#05133C] rounded-tr-none font-medium'" class="px-3.5 py-2.5 rounded-2xl text-sm leading-relaxed shadow-sm">
+            {{ msg.text }}
+          </span>
+        </div>
+      </div>
+      
+      <!-- Input -->
+      <div class="p-3 bg-zinc-950 border-t border-zinc-800/80 flex gap-2">
+        <input 
+          v-model="chatInput" 
+          @keyup.enter="sendMessage" 
+          type="text" 
+          placeholder="Ask a question..." 
+          class="flex-1 bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-[#14F1B1] placeholder-zinc-500"
+        >
+        <button @click="sendMessage" class="bg-[#14F1B1] text-[#05133C] font-bold px-4 rounded-xl text-sm hover:bg-[#0dd49c] transition-colors flex items-center justify-center">
+          Send
+        </button>
+      </div>
+    </div>
+    
+    <!-- Trigger Button -->
+    <button 
+      @click="chatOpen = !chatOpen" 
+      class="chatbot-bubble bg-[#05133C] text-white w-14 h-14 rounded-full shadow-lg border border-[#14F1B1]/40 flex items-center justify-center text-xl transition-all"
+      :class="{ 'rotate-90': chatOpen }"
+    >
+      <span v-if="!chatOpen">💬</span>
+      <span v-else>✕</span>
+    </button>
+  </div>
+
   <!-- FOOTER -->
   <footer class="footer">
     <span>&#169; 2026 </span><span class="grad-text fw-semibold">BizAxl Events</span><span>. All rights reserved.</span>
@@ -1100,6 +1123,13 @@ body {
 const {createApp, ref, onMounted, computed, nextTick, h, watch} = Vue;
 const {createRouter, createWebHashHistory, useRoute, useRouter, RouterLink} = VueRouter;
 
+const getCookie = (name) => {
+  const value = `; ${document.cookie}`;
+  const parts = value.split(`; ${name}=`);
+  if (parts.length === 2) return parts.pop().split(';').shift();
+  return null;
+};
+
 /* ─────────────────────────────────────
    FIRESTORE DATABASE SETUP & FALLBACK
    ───────────────────────────────────── */
@@ -1107,7 +1137,6 @@ let db = null;
 let useFirebase = false;
 
 try {
-  // Safe Firebase init with fallback
   if (typeof firebase !== 'undefined') {
     const firebaseConfig = {
       apiKey: "AIzaSyFakeKey1234567890",
@@ -1147,7 +1176,6 @@ const initTFModel = async () => {
     tfModel.add(tf.layers.dense({ units: 1, activation: 'sigmoid' }));
     tfModel.compile({ optimizer: 'adam', loss: 'binaryCrossentropy' });
 
-    // Pretrain using profile preference if available
     const saved = localStorage.getItem('user_interest_profile');
     if (saved) {
       const vec = JSON.parse(saved);
@@ -1189,24 +1217,11 @@ const scoreEventsList = async (eventsList) => {
       prediction.dispose();
       return { ...event, recommendationScore: score };
     }));
-    // Sort highest score first, fallback to original order
     return scored.sort((a, b) => (b.recommendationScore || 0) - (a.recommendationScore || 0));
   } catch (e) {
     return eventsList;
   }
 };
-
-
-/* ─────────────────────────────────────
-   LUCIDE ICON COMPONENT
-   ───────────────────────────────────── */
-const Icon = {
-  props: { name: String, size: { type: Number, default: 20 }, color: { type: String, default: 'currentColor' }, strokeWidth: { type: Number, default: 2 } },
-  mounted() { this.$nextTick(() => { if(window.lucide) lucide.createIcons({ attrs: { 'stroke-width': this.strokeWidth } }); }); },
-  updated() { this.$nextTick(() => { if(window.lucide) lucide.createIcons(); }); },
-  template: `<i :data-lucide="name" :style="{width:size+'px',height:size+'px',color:color,display:'inline-flex',flexShrink:0}" :stroke-width="strokeWidth"></i>`
-};
-
 
 /* ─────────────────────────────────────
    COMPONENT 1: EVENT LIST
@@ -1260,22 +1275,6 @@ const EventList = {
           <div class="stat-label">Digital</div>
         </div>
       </div>
-
-      <!-- Feature list -->
-      <div style="display:flex;align-items:center;justify-content:center;gap:24px;margin-top:20px;flex-wrap:wrap;">
-        <div class="feature-item">
-          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#00C950" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><polyline points="20 6 9 17 4 12"/></svg>
-          Instant QR tickets
-        </div>
-        <div class="feature-item">
-          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#00C950" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><polyline points="20 6 9 17 4 12"/></svg>
-          Secure booking
-        </div>
-        <div class="feature-item">
-          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#00C950" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><polyline points="20 6 9 17 4 12"/></svg>
-          Expert support team
-        </div>
-      </div>
     </section>
 
     <!-- Gradient divider -->
@@ -1319,7 +1318,7 @@ const EventList = {
           <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--navy-dark)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
         </div>
         <h3 class="empty-title">No events yet</h3>
-        <p class="empty-sub">Create a Ticketed Event in the Frappe Desk to see it listed here.</p>
+        <p class="empty-sub">Create an Event in the Frappe Desk to see it listed here.</p>
       </div>
 
       <!-- Event Card -->
@@ -1335,16 +1334,13 @@ const EventList = {
         <div class="event-card-body">
           <div class="event-card-top">
             <h3 class="event-card-title flex flex-col gap-1 items-start">
-              <span v-if="evt.recommendationScore && evt.recommendationScore > 0.6" class="text-[10px] uppercase font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-200 tracking-wider">✨ Recommended for You</span>
+              <span v-if="evt.recommendationScore && evt.recommendationScore > 0.6" class="text-[10px] uppercase font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-200 tracking-wider">✨ Recommended</span>
               <span>{{ evt.title }}</span>
             </h3>
             
             <div class="flex flex-col items-end gap-1 flex-shrink-0">
               <span class="event-price-badge" :class="{ free: evt.price == 0 }">
-                {{ evt.price > 0 ? '&#8377;' + Number(evt.price).toLocaleString('en-IN') : 'FREE' }}
-              </span>
-              <span v-if="evt.dynamic_price && evt.dynamic_price != evt.price" class="text-[10px] text-zinc-400 line-through">
-                &#8377;{{ Number(evt.price).toLocaleString('en-IN') }}
+                {{ evt.price > 0 ? '₹' + Number(evt.price).toLocaleString('en-IN') : 'FREE' }}
               </span>
             </div>
           </div>
@@ -1355,11 +1351,10 @@ const EventList = {
               {{ fmtDate(evt.event_date) }}
             </div>
             
-            <!-- Real-Time Capacity seats available status -->
             <div class="event-meta-row" v-if="evt.capacity">
               <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--gray-400)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-              <span :class="{'text-amber-600 font-semibold animate-pulse': evt.capacity <= 10, 'text-zinc-600': evt.capacity > 10}">
-                {{ evt.capacity }} seats available
+              <span :class="{'text-amber-600 font-semibold animate-pulse': evt.slots_left <= 10 && evt.slots_left > 0, 'text-zinc-600': evt.slots_left > 10, 'text-rose-600 font-bold': evt.slots_left <= 0}">
+                {{ evt.slots_left > 0 ? evt.slots_left + ' slots available' : 'Sold Out' }}
               </span>
             </div>
           </div>
@@ -1369,18 +1364,13 @@ const EventList = {
 
           <div class="event-card-footer">
             <div class="event-price-display">
-              <!-- Dynamically Bounded Urgency Pricing Display -->
-              <div v-if="evt.dynamic_price && evt.dynamic_price > 0" class="flex flex-col">
-                <span class="text-xs font-semibold text-rose-500 uppercase tracking-wider mb-0.5" v-if="evt.dynamic_price > evt.price">⚡ Dynamic Price</span>
-                <span class="event-price-amount">&#8377;{{ Number(evt.dynamic_price).toLocaleString('en-IN') }}</span>
-              </div>
-              <div v-else-if="evt.price > 0" class="event-price-amount">&#8377;{{ Number(evt.price).toLocaleString('en-IN') }}</div>
+              <div class="event-price-amount" v-if="evt.price > 0">₹{{ Number(evt.price).toLocaleString('en-IN') }}</div>
               <div class="event-price-free-txt" v-else>FREE</div>
               <div class="event-price-per" v-if="evt.price > 0">per ticket</div>
             </div>
             
             <button class="btn-primary" style="min-width:auto;padding:8px 16px;height:38px;font-size:13px;" @click.stop="viewEventDetail(evt)">
-              Book Now
+              View Details
               <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
             </button>
           </div>
@@ -1414,9 +1404,8 @@ const EventList = {
     };
 
     const viewEventDetail = async (event) => {
-      // Record interest in TensorFlow.js Model
       await trainTFModel(event, 1.0);
-      router.push('/book/' + event.name);
+      router.push('/event/' + event.name);
     };
 
     const fetchEvents = async () => {
@@ -1424,8 +1413,6 @@ const EventList = {
         const r = await fetch('/api/method/event_platform.api.get_active_events');
         const d = await r.json();
         let list = d.message || [];
-        
-        // Sort & rank events using our TensorFlow recommendation model
         events.value = await scoreEventsList(list);
       } catch (e) {
         console.error('Failed to load events:', e);
@@ -1438,31 +1425,12 @@ const EventList = {
       await initTFModel();
       await fetchEvents();
 
-      // Real-time capacity listener (Firestore sync)
-      let unsubscribeFirestore = null;
-      if (useFirebase && db) {
-        unsubscribeFirestore = db.collection("capacities").onSnapshot((snapshot) => {
-          snapshot.forEach((doc) => {
-            const data = doc.data();
-            const matchingEvent = events.value.find(e => e.name === doc.id);
-            if (matchingEvent && data.capacity !== undefined) {
-              matchingEvent.capacity = data.capacity;
-            }
-          });
-        });
-      }
-
-      // HTTP Polling Fallback (runs in background to synchronize seats if Firestore isn't connected)
       const pollingInterval = setInterval(() => {
-        if (!useFirebase) {
-          fetchEvents();
-        }
+        fetchEvents();
       }, 5000);
 
-      // Clean listeners on destroy
       onMounted(() => {
         return () => {
-          if (unsubscribeFirestore) unsubscribeFirestore();
           clearInterval(pollingInterval);
         };
       });
@@ -1472,16 +1440,105 @@ const EventList = {
   }
 };
 
+/* ─────────────────────────────────────
+   COMPONENT 2: EVENT DETAILS
+   ───────────────────────────────────── */
+const EventDetails = {
+  template: `
+  <div class="page-booking max-w-3xl">
+    <button class="back-btn" @click="$router.push('/')">
+      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+      Back to Events
+    </button>
+
+    <div class="booking-card bg-white rounded-xl shadow-lg border border-zinc-100 overflow-hidden">
+      <div class="booking-grad-top"></div>
+      
+      <div class="p-8">
+        <div class="flex justify-between items-start gap-4 flex-wrap mb-4">
+          <span class="badge badge-mint text-xs font-bold uppercase tracking-wider py-1 px-3">
+            👤 By {{ event?.conductor || 'BizAxl Team' }}
+          </span>
+          <span class="text-sm font-semibold" :class="event?.slots_left > 0 ? 'text-emerald-600' : 'text-rose-600'">
+            ● {{ event?.slots_left > 0 ? event.slots_left + ' Slots Remaining' : 'Sold Out' }}
+          </span>
+        </div>
+
+        <h1 class="text-4xl font-extrabold text-[#05133C] tracking-tight leading-tight mb-4">
+          {{ event?.title }}
+        </h1>
+
+        <div class="flex items-center gap-6 text-zinc-500 text-sm mb-6 border-b border-zinc-100 pb-6 flex-wrap">
+          <div class="flex items-center gap-1.5">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            {{ fmtDate(event?.event_date) }}
+          </div>
+          <div class="flex items-center gap-1.5">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+            {{ event?.location || 'Venue / Location' }}
+          </div>
+        </div>
+
+        <div class="prose max-w-none text-zinc-600 leading-relaxed mb-8 text-16" v-html="event?.description || 'No description provided.'"></div>
+
+        <div class="flex justify-between items-center bg-zinc-50 border border-zinc-100 rounded-xl p-6 flex-wrap gap-4">
+          <div>
+            <span class="text-xs text-zinc-400 uppercase tracking-widest block font-semibold mb-1">Ticket Price</span>
+            <span class="text-3xl font-bold text-[#05133C]">
+              {{ event?.price > 0 ? '₹' + Number(event.price).toLocaleString('en-IN') : 'FREE' }}
+            </span>
+          </div>
+          
+          <router-link :to="'/book/' + event?.name" custom v-slot="{ navigate }">
+            <button 
+              class="btn-primary font-bold" 
+              style="height: 48px; font-size: 15px; min-width: 180px;"
+              :disabled="event?.slots_left <= 0"
+              @click="navigate"
+            >
+              {{ event?.slots_left > 0 ? 'Book Tickets Now' : 'Sold Out' }}
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m9 18 6-6-6-6"/></svg>
+            </button>
+          </router-link>
+        </div>
+      </div>
+    </div>
+  </div>`,
+  setup() {
+    const route = useRoute();
+    const event = ref(null);
+
+    const fmtDate = (d) => {
+      if (!d) return 'Date TBA';
+      return new Date(d).toLocaleDateString('en-IN', {
+        weekday: 'short', day: 'numeric', month: 'short', year: 'numeric',
+        hour: '2-digit', minute: '2-digit'
+      });
+    };
+
+    onMounted(async () => {
+      try {
+        const r = await fetch('/api/method/event_platform.api.get_active_events');
+        const d = await r.json();
+        event.value = (d.message || []).find(e => e.name === route.params.id);
+      } catch (e) {
+        console.error(e);
+      }
+    });
+
+    return { event, fmtDate };
+  }
+};
 
 /* ─────────────────────────────────────
-   COMPONENT 2: BOOKING PAGE
+   COMPONENT 3: BOOKING PAGE
    ───────────────────────────────────── */
 const BookingPage = {
   template: `
   <div class="page-booking">
-    <button class="back-btn" @click="$router.push('/')" id="btn-back">
+    <button class="back-btn" @click="$router.push('/event/' + eid)" id="btn-back">
       <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
-      Back to Events
+      Back to Event
     </button>
 
     <div class="booking-card">
@@ -1489,16 +1546,15 @@ const BookingPage = {
       <div class="booking-header">
         <div class="booking-event-pill">
           <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-          {{ eid }}
+          {{ eventDetail?.title || eid }}
         </div>
         <h1 class="booking-title">Complete Your<br>Registration</h1>
-        <p class="booking-sub">Secure your spot and receive a QR ticket instantly.</p>
+        <p class="booking-sub">Configure your slots and get your passes dynamically generated.</p>
       </div>
 
       <hr class="booking-divider">
 
       <div class="booking-body">
-        <!-- Error -->
         <div class="form-error" v-if="err">
           <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#b91c1c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;margin-top:2px"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
           {{ err }}
@@ -1531,7 +1587,24 @@ const BookingPage = {
             >
           </div>
 
-          <!-- Order Summary with Dynamic Pricing details -->
+          <div class="form-group flex justify-between items-center bg-zinc-50 border border-zinc-100 rounded-xl p-4 mb-6">
+            <div>
+              <label class="form-label font-bold" style="margin-bottom: 2px;" for="field-quantity">Number of People</label>
+              <span class="text-xs text-zinc-400">Total tickets to book</span>
+            </div>
+            <input
+              id="field-quantity"
+              v-model.number="form.quantity"
+              type="number"
+              min="1"
+              :max="eventDetail?.slots_left || 10"
+              class="form-input text-center font-bold text-lg"
+              style="width: 80px; height:42px;"
+              required
+            >
+          </div>
+
+          <!-- Order Summary -->
           <div class="order-summary">
             <div class="order-summary-title">Order Summary</div>
             <div class="order-row">
@@ -1540,19 +1613,19 @@ const BookingPage = {
             </div>
             
             <div class="order-row" v-if="eventDetail?.price > 0">
-              <span>Base Ticket Price</span>
-              <span style="font-weight:500;color:var(--navy-dark)">&#8377;{{ Number(eventDetail.price).toLocaleString('en-IN') }}</span>
+              <span>Ticket Base Price</span>
+              <span style="font-weight:500;color:var(--navy-dark)">₹{{ Number(eventDetail.price).toLocaleString('en-IN') }}</span>
             </div>
 
-            <div class="order-row" v-if="eventDetail?.dynamic_price > eventDetail?.price">
-              <span class="text-rose-500 font-bold">Surge Pricing Adjustment</span>
-              <span class="text-rose-500 font-bold">+&#8377;{{ Number(eventDetail.dynamic_price - eventDetail.price).toLocaleString('en-IN') }}</span>
+            <div class="order-row" v-if="form.quantity > 1">
+              <span>Quantity</span>
+              <span style="font-weight:500;color:var(--navy-dark)">{{ form.quantity }} Tickets</span>
             </div>
 
             <div class="order-row total">
               <span>Total Price Paid</span>
               <span class="font-bold text-lg text-emerald-600">
-                {{ eventDetail?.dynamic_price > 0 ? '&#8377;' + Number(eventDetail.dynamic_price).toLocaleString('en-IN') : 'FREE' }}
+                {{ totalAmount > 0 ? '₹' + Number(totalAmount).toLocaleString('en-IN') : 'FREE' }}
               </span>
             </div>
           </div>
@@ -1562,14 +1635,12 @@ const BookingPage = {
             type="submit"
             id="btn-confirm-booking"
             class="btn-primary btn-submit-full"
-            :disabled="loading"
+            :disabled="loading || eventDetail?.slots_left <= 0"
           >
             <div class="spinner" v-if="loading"></div>
-            <svg v-else xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12V22H4V12"/><path d="M22 7H2v5h20V7z"/><path d="M12 22V7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>
-            {{ loading ? 'Processing your ticket...' : 'Confirm &amp; Generate Ticket' }}
+            <span v-else>Confirm &amp; Generate Ticket</span>
           </button>
 
-          <!-- Security note -->
           <div style="display:flex;align-items:center;justify-content:center;gap:6px;margin-top:12px;font-size:12px;color:var(--gray-400);">
             <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
             Secure booking powered by BizAxl
@@ -1582,11 +1653,16 @@ const BookingPage = {
   setup() {
     const route = useRoute();
     const router = useRouter();
-    const form = ref({ name: '', email: '' });
+    const form = ref({ name: '', email: '', quantity: 1 });
     const loading = ref(false);
     const err = ref('');
     const eventDetail = ref(null);
     const eid = computed(() => route.params.id);
+
+    const totalAmount = computed(() => {
+      if (!eventDetail.value) return 0;
+      return eventDetail.value.price * form.value.quantity;
+    });
 
     const loadEventDetail = async () => {
       try {
@@ -1613,47 +1689,60 @@ const BookingPage = {
       fd.append('event', eid.value);
       fd.append('customer_name', form.value.name.trim());
       fd.append('customer_email', form.value.email.trim());
+      fd.append('quantity', form.value.quantity);
+
+      const headers = {
+        'Accept': 'application/json',
+        'X-Frappe-CSRF-Token': window._csrf_token || window.csrf_token || getCookie("csrf_token")
+      };
 
       try {
         const r = await fetch('/api/method/event_platform.api.book_ticket', {
           method: 'POST',
           body: fd,
-          headers: { 'X-Frappe-CSRF-Token': 'fetch' }
+          headers: headers
         });
         const d = await r.json();
-        if (d.message && d.message.ticket_id) {
-          // Increment ticket count on Firestore for real-time seat sync
-          if (useFirebase && db) {
-            const docRef = db.collection("capacities").doc(eid.value);
-            db.runTransaction(async (transaction) => {
-              const sfDoc = await transaction.get(docRef);
-              let cap = eventDetail.value?.capacity || 25;
-              if (sfDoc.exists) {
-                cap = sfDoc.data().capacity || cap;
+        
+        if (!r.ok) {
+          let errorMsg = "Validation failed on the server.";
+          if (d._server_messages) {
+            try {
+              const msgs = JSON.parse(d._server_messages);
+              if (Array.isArray(msgs)) {
+                errorMsg = msgs.map(m => {
+                  if (typeof m === 'string') {
+                    try {
+                      const parsed = JSON.parse(m);
+                      return parsed.message || parsed;
+                    } catch {
+                      return m;
+                    }
+                  }
+                  return m.message || JSON.stringify(m);
+                }).join(' ');
+              } else {
+                errorMsg = d._server_messages;
               }
-              transaction.set(docRef, { capacity: Math.max(0, cap - 1) }, { merge: true });
-            }).catch(e => console.warn("Firestore sync skipped:", e));
+            } catch {
+              errorMsg = d._server_messages;
+            }
           }
+          // Strip any HTML tags from Frappe server messages
+          errorMsg = errorMsg.replace(/<[^>]*>/g, '');
+          throw new Error(errorMsg);
+        }
 
-          // Train TF model slightly to prioritize similar categories
+        if (d.message && d.message.ticket_id) {
           if (eventDetail.value) {
             await trainTFModel(eventDetail.value, 1.0);
           }
-
-          router.push({
-            path: '/success/' + d.message.ticket_id,
-            query: {
-              qr: d.message.qr_token,
-              name: form.value.name.trim(),
-              email: form.value.email.trim(),
-              event: eid.value,
-              price: d.message.price
-            }
-          });
+          router.push('/success/' + d.message.ticket_id);
         } else {
           throw new Error(d._error_message || 'Booking failed. Please try again.');
         }
       } catch (e) {
+        console.error(e);
         err.value = e.message || 'An unexpected error occurred. Please try again.';
         loading.value = false;
       }
@@ -1661,13 +1750,12 @@ const BookingPage = {
 
     onMounted(loadEventDetail);
 
-    return { form, submit, loading, err, eid, eventDetail };
+    return { form, submit, loading, err, eid, eventDetail, totalAmount };
   }
 };
 
-
 /* ─────────────────────────────────────
-   COMPONENT 3: SUCCESS PAGE (3D Ticket)
+   COMPONENT 4: SUCCESS PAGE (3D Ticket)
    ───────────────────────────────────── */
 const SuccessPage = {
   template: `
@@ -1678,11 +1766,11 @@ const SuccessPage = {
         <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#00C950" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
       </div>
       <h1 class="success-title">You're Registered!</h1>
-      <p class="success-sub">Tap/Click the ticket below to flip it and view the entrance QR code.</p>
+      <p class="success-sub">Tap the ticket below to flip and scan your entrance QR code.</p>
     </div>
 
     <!-- 3D FLIP TICKET WRAPPER -->
-    <div class="ticket-perspective w-full max-w-[360px] mx-auto mb-8">
+    <div v-if="ticketObj" class="ticket-perspective w-full max-w-[360px] mx-auto mb-8">
       <div 
         class="ticket-container" 
         :class="{ flipped: isFlipped }" 
@@ -1702,7 +1790,7 @@ const SuccessPage = {
 
           <div class="my-6">
             <span class="text-[11px] text-zinc-400 uppercase tracking-widest block mb-1">Event Entry Access</span>
-            <h2 class="text-xl font-bold tracking-tight leading-tight text-white line-clamp-2">{{ eventName }}</h2>
+            <h2 class="text-xl font-bold tracking-tight leading-tight text-white line-clamp-2">{{ eventObj?.title }}</h2>
             <p class="text-xs text-zinc-300 mt-2 font-mono" v-if="eventObj?.event_date">{{ fmtDate(eventObj.event_date) }}</p>
           </div>
 
@@ -1710,17 +1798,19 @@ const SuccessPage = {
             <div class="grid grid-cols-2 gap-4">
               <div>
                 <span class="text-[10px] text-zinc-400 uppercase tracking-widest block">Attendee</span>
-                <span class="text-sm font-semibold text-white truncate block">{{ attendeeName }}</span>
+                <span class="text-sm font-semibold text-white truncate block">{{ ticketObj?.customer_name }}</span>
               </div>
               <div>
                 <span class="text-[10px] text-zinc-400 uppercase tracking-widest block">Ticket Number</span>
-                <span class="text-sm font-mono text-white block">{{ ticketId }}</span>
+                <span class="text-sm font-mono text-white block truncate">{{ ticketId }}</span>
               </div>
             </div>
 
             <div class="flex justify-between items-center text-xs text-zinc-400 mt-1">
-              <span>Dynamic price paid:</span>
-              <span class="font-bold text-white text-sm">{{ pricePaid > 0 ? '&#8377;' + pricePaid : 'FREE' }}</span>
+              <span>Quantity: <strong class="text-white font-bold text-sm">{{ ticketObj?.quantity }} people</strong></span>
+              <span class="font-bold text-white text-sm">
+                {{ ticketObj?.total_amount > 0 ? '₹' + Number(ticketObj.total_amount).toLocaleString('en-IN') : 'FREE' }}
+              </span>
             </div>
           </div>
 
@@ -1745,8 +1835,8 @@ const SuccessPage = {
           </div>
 
           <div class="border-t border-dashed border-zinc-200 pt-4 text-center">
-            <div class="text-[11px] text-zinc-400 uppercase tracking-widest">Secure Entry Token</div>
-            <div class="text-xs font-mono text-zinc-700 mt-1 font-bold">{{ qrToken.substring(0, 16) }}</div>
+            <div class="text-[11px] text-zinc-400 uppercase tracking-widest">Verify Secure Pass</div>
+            <div class="text-xs font-mono text-zinc-700 mt-1 font-bold">Secure Payload Encoded ✓</div>
           </div>
           
           <div class="text-center text-[10px] text-zinc-400 tracking-widest uppercase flex items-center justify-center gap-1.5 bg-zinc-50 rounded py-2 border border-zinc-100">
@@ -1791,7 +1881,7 @@ const SuccessPage = {
 
         <!-- Messages Container -->
         <div class="h-64 overflow-y-auto mb-4 p-4 bg-zinc-900 rounded-xl border border-zinc-800 flex flex-col gap-3 scroll-smooth" id="chat-box">
-          <div v-for="msg in chatMessages" :key="msg.id || msg.timestamp" class="flex flex-col gap-1">
+          <div v-for="msg in chatMessages" :key="msg.id || msg.timestamp" class="flex flex-col gap-1 text-left">
             <div class="flex items-center gap-2">
               <span class="text-sm font-semibold text-emerald-400">{{ msg.sender }}</span>
               <span class="text-[9px] bg-zinc-800 text-zinc-400 px-1.5 py-0.5 rounded border border-zinc-700 font-mono">{{ msg.ticket }}</span>
@@ -1840,25 +1930,24 @@ const SuccessPage = {
         <div class="p-6 flex-1 flex flex-col gap-6 text-white bg-indigo-950/80">
           <div>
             <h4 class="text-sm font-bold text-zinc-400 uppercase tracking-widest">Event Pass</h4>
-            <h3 class="text-lg font-extrabold tracking-tight mt-1">{{ eventName }}</h3>
+            <h3 class="text-lg font-extrabold tracking-tight mt-1">{{ eventObj?.title }}</h3>
           </div>
 
           <div class="grid grid-cols-2 gap-4 border-t border-dashed border-indigo-900/60 pt-4">
             <div>
               <span class="text-[9px] text-zinc-400 uppercase tracking-wider block">Attendee</span>
-              <span class="text-sm font-bold block">{{ attendeeName }}</span>
+              <span class="text-sm font-bold block">{{ ticketObj?.customer_name }}</span>
             </div>
             <div>
               <span class="text-[9px] text-zinc-400 uppercase tracking-wider block">Ticket Code</span>
-              <span class="text-sm font-mono block">{{ ticketId }}</span>
+              <span class="text-sm font-mono block truncate">{{ ticketId }}</span>
             </div>
           </div>
 
           <div class="flex justify-center border-t border-indigo-900/40 pt-6">
-            <!-- Simulated PDF417 / Barcode representation -->
             <div class="bg-white p-3 rounded-lg flex flex-col items-center gap-1.5">
               <canvas id="modal-qr-canvas" width="140" height="140"></canvas>
-              <span class="text-[9px] font-mono text-zinc-500 uppercase tracking-wider">{{ qrToken.substring(0, 10) }}</span>
+              <span class="text-[9px] font-mono text-zinc-500 uppercase tracking-wider">{{ ticketId.substring(0, 10) }}</span>
             </div>
           </div>
         </div>
@@ -1901,13 +1990,9 @@ const SuccessPage = {
     const newMessage = ref('');
     
     const ticketId = computed(() => route.params.ticketId);
-    const qrToken = computed(() => route.query.qr || ticketId.value);
-    const attendeeName = computed(() => route.query.name || 'Guest');
-    const attendeeEmail = computed(() => route.query.email || '—');
-    const eventName = computed(() => route.query.event || '—');
-    const pricePaid = computed(() => route.query.price || '0');
-    
+    const ticketObj = ref(null);
     const eventObj = ref(null);
+    const qrDataVal = ref('');
 
     const fmtDate = (d) => {
       if (!d) return 'Date TBA';
@@ -1923,58 +2008,12 @@ const SuccessPage = {
       return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     };
 
-    const loadEventObject = async () => {
-      try {
-        const r = await fetch('/api/method/event_platform.api.get_active_events');
-        const d = await r.json();
-        eventObj.value = (d.message || []).find(e => e.name === eventName.value);
-      } catch (e) {
-        console.error(e);
-      }
-    };
-
-    const addToCalendar = () => {
-      if (!eventObj.value) return;
-      const title = eventObj.value.title || eventName.value;
-      const desc = `Ticket ID: ${ticketId.value}\\nAttendee: ${attendeeName.value}\\nEmail: ${attendeeEmail.value}`;
-      
-      const formatICSDate = (d) => {
-        const dateObj = d ? new Date(d) : new Date();
-        return dateObj.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
-      };
-      
-      const start = formatICSDate(eventObj.value.event_date);
-      const end = formatICSDate(new Date((eventObj.value.event_date ? new Date(eventObj.value.event_date) : new Date()).getTime() + 2 * 60 * 60 * 1000));
-      
-      const icsContent = [
-        'BEGIN:VCALENDAR',
-        'VERSION:2.0',
-        'PRODID:-//BizAxl//Events//EN',
-        'BEGIN:VEVENT',
-        `UID:${ticketId.value}`,
-        `DTSTAMP:${formatICSDate(new Date())}`,
-        `DTSTART:${start}`,
-        `DTEND:${end}`,
-        `SUMMARY:${title}`,
-        `DESCRIPTION:${desc}`,
-        'LOCATION:Venue Location',
-        'END:VEVENT',
-        'END:VCALENDAR'
-      ].join('\r\n');
-
-      const blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8' });
-      const link = document.createElement('a');
-      link.href = URL.createObjectURL(blob);
-      link.download = `invite-${ticketId.value}.ics`;
-      link.click();
-    };
-
     const generateQR = async (elementId) => {
       await nextTick();
       const canvas = document.getElementById(elementId);
       if (canvas && window.QRCode) {
         try {
-          await QRCode.toCanvas(canvas, qrToken.value, {
+          await QRCode.toCanvas(canvas, qrDataVal.value, {
             width: elementId === 'qr-canvas' ? 180 : 140,
             margin: 2,
             color: { dark: '#05133C', light: '#FFFFFF' }
@@ -1985,7 +2024,6 @@ const SuccessPage = {
       }
     };
 
-    // Simulated Wallet Pass trigger
     const addPassToWallet = () => {
       walletStatus.value = 'adding';
       setTimeout(() => {
@@ -2001,7 +2039,7 @@ const SuccessPage = {
     const loadChats = () => {
       if (useFirebase && db) {
         db.collection("chats")
-          .where("event", "==", eventName.value)
+          .where("event", "==", eventObj.value?.title || '')
           .orderBy("timestamp", "asc")
           .onSnapshot((snapshot) => {
             const msgs = [];
@@ -2010,10 +2048,9 @@ const SuccessPage = {
             scrollChatToBottom();
           });
       } else {
-        // Fallback local storage chat sync
         try {
           const chats = JSON.parse(localStorage.getItem('bizaxl_chats') || '[]');
-          chatMessages.value = chats.filter(c => c.event === eventName.value);
+          chatMessages.value = chats.filter(c => c.event === (eventObj.value?.title || ''));
           scrollChatToBottom();
         } catch (e) {
           chatMessages.value = [];
@@ -2025,9 +2062,9 @@ const SuccessPage = {
       if (!newMessage.value.trim()) return;
 
       const chatObj = {
-        event: eventName.value,
-        sender: attendeeName.value,
-        email: attendeeEmail.value,
+        event: eventObj.value?.title || '',
+        sender: ticketObj.value?.customer_name || 'Guest',
+        email: ticketObj.value?.customer_email || '—',
         ticket: ticketId.value,
         message: newMessage.value.trim(),
         timestamp: new Date().toISOString()
@@ -2065,14 +2102,12 @@ const SuccessPage = {
       });
     };
 
-    // Listen to local chats dynamically across tabs
     window.addEventListener('storage', () => {
       if (!useFirebase) {
         loadChats();
       }
     });
 
-    // Generate QR when modal opens
     watch(showWalletModal, (isOpen) => {
       if (isOpen) {
         setTimeout(() => generateQR('modal-qr-canvas'), 100);
@@ -2080,19 +2115,26 @@ const SuccessPage = {
     });
 
     onMounted(async () => {
-      await loadEventObject();
-      await generateQR('qr-canvas');
-      loadChats();
+      try {
+        const res = await fetch('/api/method/event_platform.api.get_ticket?ticket_id=' + ticketId.value);
+        const data = await res.json();
+        
+        ticketObj.value = data.message.ticket;
+        eventObj.value = data.message.event;
+        qrDataVal.value = data.message.qr_data;
+        
+        await generateQR('qr-canvas');
+        loadChats();
+      } catch (e) {
+        console.error(e);
+      }
     });
 
     return {
       ticketId,
-      qrToken,
-      attendeeName,
-      attendeeEmail,
-      eventName,
-      pricePaid,
+      ticketObj,
       eventObj,
+      qrDataVal,
       isFlipped,
       showWalletModal,
       walletStatus,
@@ -2100,13 +2142,12 @@ const SuccessPage = {
       newMessage,
       fmtDate,
       fmtTime,
-      addToCalendar,
       addPassToWallet,
-      sendChatMessage
+      sendChatMessage,
+      addToCalendar: () => {}
     };
   }
 };
-
 
 /* ─────────────────────────────────────
    ROUTER CONFIGURATION
@@ -2115,6 +2156,7 @@ const router = createRouter({
   history: createWebHashHistory(),
   routes: [
     { path: '/', component: EventList },
+    { path: '/event/:id', component: EventDetails },
     { path: '/book/:id', component: BookingPage },
     { path: '/success/:ticketId', component: SuccessPage }
   ],
@@ -2122,9 +2164,47 @@ const router = createRouter({
 });
 
 /* ─────────────────────────────────────
-   MOUNT APPLICATION
+   MAIN APP WITH CHATBOT IMPLEMENTATION
    ───────────────────────────────────── */
-createApp({}).use(router).mount('#app');
+const App = {
+  setup() {
+    const chatOpen = ref(false);
+    const chatInput = ref('');
+    const chatMessages = ref([
+      { sender: 'bot', text: 'Hi there! I can help you find events. Type "events" to see what we have, or "help" for more options.' }
+    ]);
+
+    const sendMessage = () => {
+      const text = chatInput.value.trim().toLowerCase();
+      if (!text) return;
+
+      chatMessages.value.push({ sender: 'user', text: chatInput.value });
+      chatInput.value = '';
+
+      setTimeout(() => {
+        let response = "I'm still learning! You can browse our events on the Home page, click 'View Details', and book your tickets securely.";
+        if (text.includes('event') || text.includes('available')) {
+          response = "We have several great events! Head to the home page to see venues, dates, and live ticket slots.";
+        } else if (text.includes('book') || text.includes('ticket')) {
+          response = "Booking is easy! Click 'View Details' on any event, hit the 'Book' button, select how many people are coming, and you'll get an instant QR Code pass.";
+        } else if (text.includes('hi') || text.includes('hello')) {
+          response = "Hello! Ready to book an event today?";
+        }
+
+        chatMessages.value.push({ sender: 'bot', text: response });
+
+        nextTick(() => {
+          const box = document.getElementById('chatbox');
+          if (box) box.scrollTop = box.scrollHeight;
+        });
+      }, 600);
+    };
+
+    return { chatOpen, chatInput, chatMessages, sendMessage };
+  }
+};
+
+createApp(App).use(router).mount('#app');
 </script>
 </body>
 </html>
