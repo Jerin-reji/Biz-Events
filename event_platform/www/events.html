@@ -1,0 +1,2131 @@
+{% raw %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BizAxl Events — Book Unforgettable Experiences</title>
+<meta name="description" content="Discover and book amazing events with BizAxl. Browse upcoming events, secure your tickets instantly.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+<script src="https://unpkg.com/vue-router@4"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode/1.4.4/qrcode.min.js"></script>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs"></script>
+<style>
+/* ============================================================
+   BIZAXL DESIGN SYSTEM — 3D TICKET STYLES
+   ============================================================ */
+.ticket-perspective {
+  perspective: 1200px;
+}
+.ticket-container {
+  width: 100%;
+  max-width: 360px;
+  height: 500px;
+  margin: 0 auto;
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+.ticket-container.flipped {
+  transform: rotateY(180deg);
+}
+.ticket-side {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  backface-visibility: hidden;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+  display: flex;
+  flex-direction: column;
+}
+.ticket-front {
+  background: linear-gradient(135deg, #091526 0%, #05133C 100%);
+  color: white;
+  border: 2px solid rgba(20, 241, 177, 0.25);
+}
+.ticket-back {
+  background: white;
+  color: #05133C;
+  transform: rotateY(180deg);
+  border: 2px solid #E4E4E7;
+}
+/* ============================================================
+   BIZAXL DESIGN SYSTEM — RESET & TOKENS
+   ============================================================ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  /* Colors */
+  --navy-dark:   #05133C;
+  --navy-base:   #091526;
+  --mint:        #14F1B1;
+  --blue:        #114EFF;
+  --white:       #FFFFFF;
+  --gray-100:    #F4F4F5;
+  --gray-400:    #71717B;
+  --gray-450:    #737373;
+  --black:       #0A0A0A;
+  --green-check: #00C950;
+
+  /* Brand Gradient */
+  --grad: linear-gradient(90deg, #14F1B1 0%, #114EFF 50%, #091526 100%);
+
+  /* Border Radius */
+  --r-sm:  8px;
+  --r-md:  10px;
+  --r-lg:  12px;
+  --r-xl:  16px;
+  --r-pill: 999px;
+
+  /* Shadows */
+  --shadow-card: 0px 1px 3px 0px rgba(0,0,0,0.10);
+  --shadow-md:   0px 4px 16px 0px rgba(5,19,60,0.10);
+  --shadow-lg:   0px 8px 32px 0px rgba(5,19,60,0.14);
+
+  /* Spacing */
+  --xs: 4px;
+  --s:  8px;
+  --m:  12px;
+  --l:  16px;
+  --xl: 24px;
+  --2xl: 32px;
+  --3xl: 48px;
+
+  /* Glassmorphism */
+  --glass-bg:     rgba(255,255,255,0.80);
+  --glass-border: 1px solid #F4F4F5;
+  --glass-blur:   blur(6px);
+}
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
+  background: var(--white);
+  color: var(--black);
+  min-height: 100vh;
+  line-height: 1.6;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ============================================================
+   TYPOGRAPHY
+   ============================================================ */
+.text-12 { font-size: 12px; line-height: 20px; }
+.text-14 { font-size: 14px; line-height: 22px; }
+.text-16 { font-size: 16px; line-height: 26px; }
+.text-18 { font-size: 18px; line-height: 28px; }
+.text-24 { font-size: 24px; line-height: 32px; }
+.text-32 { font-size: 32px; line-height: 40px; }
+.text-48 { font-size: 48px; line-height: 56px; }
+
+.fw-medium  { font-weight: 500; }
+.fw-semibold{ font-weight: 600; }
+.fw-bold    { font-weight: 700; }
+
+.text-navy  { color: var(--navy-dark); }
+.text-gray  { color: var(--gray-450); }
+.text-mint  { color: var(--mint); }
+
+/* ============================================================
+   NAVBAR — Glassmorphism
+   ============================================================ */
+.nav {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  background: var(--glass-bg);
+  border-bottom: var(--glass-border);
+  border-radius: 0;
+  padding: 0 var(--xl);
+  height: 64px;
+  display: flex;
+  align-items: center;
+}
+
+.nav-inner {
+  max-width: 1200px;
+  margin: 0 auto;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--l);
+}
+
+.nav-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--s);
+  cursor: pointer;
+  text-decoration: none;
+  flex-shrink: 0;
+}
+
+.nav-logo-mark {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--r-sm);
+  background: var(--grad);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.nav-logo-mark svg { color: white; }
+
+.nav-brand-name {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--navy-dark);
+  letter-spacing: -0.01em;
+}
+
+.nav-brand-name span {
+  background: var(--grad);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.nav-links {
+  display: flex;
+  align-items: center;
+  gap: var(--s);
+}
+
+/* ============================================================
+   BUTTONS — Component Specs
+   ============================================================ */
+/* Primary: bg #14F1B1, color #05133C */
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s);
+  background: var(--mint);
+  color: var(--navy-dark);
+  padding: 8px 20px;
+  border-radius: var(--r-md);
+  font-weight: 700;
+  font-size: 14px;
+  min-width: 140px;
+  height: 40px;
+  border: none;
+  cursor: pointer;
+  text-decoration: none;
+  font-family: 'DM Sans', sans-serif;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.btn-primary:hover {
+  background: #0dd49c;
+  box-shadow: 0 4px 20px rgba(20,241,177,0.35);
+  transform: translateY(-1px);
+}
+.btn-primary:active { transform: translateY(0); }
+.btn-primary:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+
+/* Secondary: bg #05133C, color #FFFFFF */
+.btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s);
+  background: var(--navy-dark);
+  color: var(--white);
+  padding: 8px 20px;
+  border-radius: var(--r-md);
+  font-weight: 700;
+  font-size: 14px;
+  min-width: 166px;
+  height: 40px;
+  border: none;
+  cursor: pointer;
+  text-decoration: none;
+  font-family: 'DM Sans', sans-serif;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+.btn-secondary:hover {
+  background: #071d5c;
+  box-shadow: 0 4px 20px rgba(5,19,60,0.25);
+  transform: translateY(-1px);
+}
+
+/* Tertiary: bg #FFFFFF, color #05133C, border */
+.btn-tertiary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s);
+  background: var(--white);
+  color: var(--navy-dark);
+  border: 1px solid rgba(5,19,60,0.50);
+  padding: 8px 20px;
+  border-radius: var(--r-md);
+  font-weight: 700;
+  font-size: 14px;
+  min-width: 160px;
+  height: 40px;
+  cursor: pointer;
+  text-decoration: none;
+  font-family: 'DM Sans', sans-serif;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+.btn-tertiary:hover {
+  background: var(--gray-100);
+  border-color: rgba(5,19,60,0.75);
+}
+
+/* ============================================================
+   BADGE / LABEL — Pill
+   ============================================================ */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--gray-100);
+  color: var(--navy-dark);
+  padding: 2px 12px;
+  border-radius: var(--r-pill);
+  font-weight: 500;
+  font-size: 12px;
+  line-height: 20px;
+}
+
+.badge-mint {
+  background: rgba(20,241,177,0.12);
+  color: var(--navy-dark);
+}
+
+/* ============================================================
+   CARD — Component Spec
+   ============================================================ */
+.card {
+  background: var(--white);
+  border: 1px solid var(--gray-100);
+  border-radius: var(--r-lg);
+  padding: var(--xl);
+  box-shadow: var(--shadow-card);
+  transition: all 0.2s ease;
+}
+
+.card-interactive {
+  cursor: pointer;
+}
+
+.card-interactive:hover {
+  box-shadow: var(--shadow-md);
+  border-color: rgba(5,19,60,0.12);
+  transform: translateY(-2px);
+}
+
+/* ============================================================
+   GRADIENT DIVIDER / ACCENT LINE
+   ============================================================ */
+.grad-line {
+  height: 3px;
+  background: var(--grad);
+  border: none;
+  border-radius: var(--r-pill);
+}
+
+.grad-text {
+  background: var(--grad);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* ============================================================
+   MAIN LAYOUT
+   ============================================================ */
+#app { display: flex; flex-direction: column; min-height: 100vh; }
+
+.main {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: var(--3xl) var(--xl) 80px;
+  width: 100%;
+  flex: 1;
+}
+
+/* ============================================================
+   HERO SECTION
+   ============================================================ */
+.hero {
+  text-align: center;
+  padding: var(--3xl) var(--xl) var(--2xl);
+  position: relative;
+}
+
+.hero-badge-wrap { margin-bottom: var(--l); }
+
+.hero-title {
+  font-size: clamp(32px, 5vw, 48px);
+  font-weight: 700;
+  color: var(--navy-dark);
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  margin-bottom: var(--m);
+}
+
+.hero-sub {
+  font-size: 18px;
+  font-weight: 400;
+  color: var(--gray-450);
+  max-width: 520px;
+  margin: 0 auto var(--2xl);
+  line-height: 28px;
+}
+
+.hero-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--m);
+  flex-wrap: wrap;
+  margin-bottom: var(--2xl);
+}
+
+.hero-stats {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--2xl);
+  flex-wrap: wrap;
+}
+
+.stat-item { text-align: center; }
+.stat-value {
+  font-size: 32px;
+  font-weight: 700;
+  color: var(--navy-dark);
+  line-height: 1;
+}
+.stat-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--gray-400);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-top: 4px;
+}
+
+.stat-divider {
+  width: 1px;
+  height: 40px;
+  background: var(--gray-100);
+}
+
+/* ============================================================
+   SECTION HEADER
+   ============================================================ */
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--xl);
+  flex-wrap: wrap;
+  gap: var(--m);
+}
+
+.section-title {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--navy-dark);
+  letter-spacing: -0.02em;
+}
+
+/* ============================================================
+   FEATURE LIST ITEM — Green Checkmark
+   ============================================================ */
+.feature-item {
+  display: flex;
+  align-items: center;
+  gap: var(--s);
+  font-size: 16px;
+  font-weight: 400;
+  color: var(--gray-450);
+  line-height: 26px;
+}
+
+/* ============================================================
+   EVENTS GRID
+   ============================================================ */
+.events-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+  gap: var(--xl);
+}
+
+/* ============================================================
+   EVENT CARD
+   ============================================================ */
+.event-card {
+  background: var(--white);
+  border: 1px solid var(--gray-100);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+  cursor: pointer;
+  transition: all 0.22s ease;
+  animation: fadeInUp 0.45s ease both;
+  display: flex;
+  flex-direction: column;
+}
+
+.event-card:hover {
+  box-shadow: var(--shadow-md);
+  border-color: rgba(5,19,60,0.10);
+  transform: translateY(-3px);
+}
+
+.event-card-banner {
+  height: 8px;
+  background: var(--grad);
+  flex-shrink: 0;
+}
+
+.event-card-body {
+  padding: var(--xl);
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.event-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--m);
+  margin-bottom: var(--m);
+}
+
+.event-card-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--navy-dark);
+  line-height: 28px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  flex: 1;
+}
+
+.event-price-badge {
+  background: rgba(20,241,177,0.12);
+  color: var(--navy-dark);
+  padding: 2px 10px;
+  border-radius: var(--r-pill);
+  font-size: 12px;
+  font-weight: 700;
+  flex-shrink: 0;
+  border: 1px solid rgba(20,241,177,0.30);
+}
+
+.event-price-badge.free {
+  background: rgba(0,201,80,0.10);
+  border-color: rgba(0,201,80,0.25);
+  color: #00843a;
+}
+
+.event-card-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: var(--l);
+}
+
+.event-meta-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s);
+  font-size: 14px;
+  color: var(--gray-400);
+  font-weight: 400;
+}
+
+.event-meta-row svg { flex-shrink: 0; color: var(--gray-400); }
+
+.event-card-desc {
+  font-size: 14px;
+  color: var(--gray-450);
+  line-height: 22px;
+  margin-bottom: var(--l);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  flex: 1;
+}
+
+.event-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: var(--l);
+  border-top: 1px solid var(--gray-100);
+  gap: var(--m);
+}
+
+.event-price-display { }
+.event-price-amount {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--navy-dark);
+  line-height: 1;
+}
+.event-price-free-txt {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--green-check);
+}
+.event-price-per {
+  font-size: 12px;
+  color: var(--gray-400);
+  font-weight: 400;
+  margin-top: 2px;
+}
+
+.event-capacity {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--gray-400);
+}
+
+/* ============================================================
+   SKELETON LOADERS
+   ============================================================ */
+.skeleton-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+  gap: var(--xl);
+}
+
+.skeleton-card {
+  background: var(--white);
+  border: 1px solid var(--gray-100);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+}
+
+.skeleton-banner { height: 8px; background: var(--gray-100); }
+
+.skeleton-body { padding: var(--xl); }
+
+.skeleton-line {
+  height: 14px;
+  border-radius: var(--r-sm);
+  margin-bottom: var(--m);
+  background: linear-gradient(90deg, var(--gray-100) 25%, #e8e8ea 50%, var(--gray-100) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.6s infinite;
+}
+
+@keyframes shimmer { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
+
+/* ============================================================
+   EMPTY STATE
+   ============================================================ */
+.empty-state {
+  text-align: center;
+  padding: 80px var(--xl);
+  grid-column: 1 / -1;
+}
+
+.empty-icon-wrap {
+  width: 80px;
+  height: 80px;
+  border-radius: var(--r-xl);
+  background: var(--gray-100);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto var(--l);
+}
+
+.empty-title {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--navy-dark);
+  margin-bottom: var(--s);
+}
+
+.empty-sub {
+  font-size: 16px;
+  color: var(--gray-450);
+  max-width: 380px;
+  margin: 0 auto;
+}
+
+/* ============================================================
+   BOOKING PAGE
+   ============================================================ */
+.page-booking {
+  max-width: 640px;
+  margin: 0 auto;
+  animation: fadeInUp 0.4s ease both;
+}
+
+.back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--gray-450);
+  cursor: pointer;
+  border: none;
+  background: none;
+  padding: 0;
+  margin-bottom: var(--2xl);
+  font-family: 'DM Sans', sans-serif;
+  transition: color 0.15s ease;
+}
+.back-btn:hover { color: var(--navy-dark); }
+
+.booking-card {
+  background: var(--white);
+  border: 1px solid var(--gray-100);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+}
+
+.booking-grad-top { height: 4px; background: var(--grad); }
+
+.booking-header { padding: var(--xl) var(--xl) 0; }
+
+.booking-event-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s);
+  background: var(--gray-100);
+  color: var(--navy-dark);
+  padding: var(--xs) var(--m);
+  border-radius: var(--r-pill);
+  font-size: 12px;
+  font-weight: 500;
+  margin-bottom: var(--l);
+}
+
+.booking-title {
+  font-size: 32px;
+  font-weight: 700;
+  color: var(--navy-dark);
+  letter-spacing: -0.02em;
+  line-height: 40px;
+  margin-bottom: var(--s);
+}
+
+.booking-sub {
+  font-size: 16px;
+  color: var(--gray-450);
+  margin-bottom: var(--xl);
+}
+
+.booking-divider { border: none; border-top: 1px solid var(--gray-100); margin: 0 var(--xl); }
+
+.booking-body { padding: var(--xl); }
+
+/* ============================================================
+   FORM
+   ============================================================ */
+.form-group { margin-bottom: var(--l); }
+
+.form-label {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--navy-dark);
+  margin-bottom: var(--s);
+}
+
+.form-input {
+  width: 100%;
+  padding: 10px var(--m);
+  background: var(--white);
+  border: 1px solid rgba(5,19,60,0.20);
+  border-radius: var(--r-sm);
+  color: var(--black);
+  font-size: 14px;
+  font-family: 'DM Sans', sans-serif;
+  font-weight: 400;
+  line-height: 22px;
+  transition: all 0.18s ease;
+  outline: none;
+  height: 42px;
+}
+
+.form-input::placeholder { color: var(--gray-400); }
+
+.form-input:focus {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px rgba(17,78,255,0.10);
+}
+
+/* Order Summary */
+.order-summary {
+  background: var(--gray-100);
+  border-radius: var(--r-lg);
+  padding: var(--l) var(--xl);
+  margin-bottom: var(--l);
+}
+
+.order-summary-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--gray-400);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-bottom: var(--m);
+}
+
+.order-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 14px;
+  color: var(--gray-450);
+  margin-bottom: var(--s);
+}
+.order-row:last-child { margin-bottom: 0; }
+
+.order-row.total {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--navy-dark);
+  border-top: 1px solid rgba(5,19,60,0.12);
+  padding-top: var(--m);
+  margin-top: var(--s);
+}
+
+/* Error */
+.form-error {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s);
+  background: #FFF2F2;
+  border: 1px solid rgba(239,68,68,0.25);
+  border-radius: var(--r-sm);
+  padding: var(--m) var(--l);
+  font-size: 14px;
+  color: #b91c1c;
+  margin-bottom: var(--l);
+  line-height: 22px;
+}
+
+/* Submit btn full-width override */
+.btn-submit-full {
+  width: 100%;
+  min-width: unset;
+  height: 46px;
+  font-size: 16px;
+  border-radius: var(--r-sm);
+}
+
+/* Loading spinner */
+.spinner {
+  width: 18px;
+  height: 18px;
+  border: 2px solid rgba(5,19,60,0.25);
+  border-top-color: var(--navy-dark);
+  border-radius: 50%;
+  animation: spin 0.65s linear infinite;
+  flex-shrink: 0;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ============================================================
+   SUCCESS PAGE
+   ============================================================ */
+.page-success {
+  max-width: 560px;
+  margin: 0 auto;
+  animation: fadeInUp 0.4s ease both;
+}
+
+.success-card {
+  background: var(--white);
+  border: 1px solid var(--gray-100);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+}
+
+.success-header {
+  padding: var(--3xl) var(--xl) var(--xl);
+  text-align: center;
+  background: var(--gray-100);
+  border-bottom: 1px solid var(--gray-100);
+  position: relative;
+}
+
+.success-header::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: var(--grad);
+}
+
+.success-icon-ring {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: rgba(0,201,80,0.12);
+  border: 2px solid rgba(0,201,80,0.30);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto var(--l);
+  animation: popIn 0.5s cubic-bezier(0.34,1.56,0.64,1) both;
+}
+
+@keyframes popIn {
+  0% { transform: scale(0); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.success-title {
+  font-size: 32px;
+  font-weight: 700;
+  color: var(--navy-dark);
+  letter-spacing: -0.02em;
+  margin-bottom: var(--s);
+}
+
+.success-sub {
+  font-size: 16px;
+  color: var(--gray-450);
+  margin-bottom: var(--l);
+}
+
+.ticket-id-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s);
+  background: var(--white);
+  border: 1px solid rgba(5,19,60,0.15);
+  border-radius: var(--r-pill);
+  padding: var(--xs) var(--m);
+  font-size: 12px;
+  font-family: 'DM Mono', 'Courier New', monospace;
+  font-weight: 600;
+  color: var(--navy-dark);
+}
+
+.success-body { padding: var(--xl); }
+
+/* QR Section */
+.qr-section {
+  text-align: center;
+  padding: var(--xl);
+  background: var(--gray-100);
+  border-radius: var(--r-lg);
+  margin-bottom: var(--l);
+}
+
+.qr-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--gray-400);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-bottom: var(--l);
+}
+
+.qr-frame {
+  display: inline-block;
+  padding: 14px;
+  background: var(--white);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-card);
+  border: 1px solid var(--gray-100);
+}
+
+.qr-hint {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s);
+  font-size: 13px;
+  color: var(--gray-400);
+  margin-top: var(--m);
+  font-weight: 500;
+}
+
+/* Details Grid */
+.details-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--m);
+  margin-bottom: var(--l);
+}
+
+.detail-item {
+  background: var(--gray-100);
+  border-radius: var(--r-lg);
+  padding: var(--m) var(--l);
+}
+
+.detail-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--gray-400);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-bottom: 4px;
+}
+
+.detail-value {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--navy-dark);
+  word-break: break-word;
+  line-height: 20px;
+}
+
+/* ============================================================
+   FOOTER STRIP
+   ============================================================ */
+.footer {
+  border-top: 1px solid var(--gray-100);
+  padding: var(--l) var(--xl);
+  text-align: center;
+  font-size: 13px;
+  color: var(--gray-400);
+  font-weight: 400;
+}
+
+.footer-grad { display: inline-block; }
+
+/* ============================================================
+   ANIMATIONS
+   ============================================================ */
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fadeInDown {
+  from { opacity: 0; transform: translateY(-12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.anim-in { animation: fadeInDown 0.45s ease both; }
+
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+@media (max-width: 768px) {
+  .main { padding: var(--2xl) var(--l) 64px; }
+  .hero { padding: var(--2xl) 0 var(--xl); }
+  .hero-title { font-size: 32px; }
+  .hero-sub { font-size: 16px; }
+  .events-grid, .skeleton-grid { grid-template-columns: 1fr; }
+  .details-grid { grid-template-columns: 1fr; }
+  .hero-stats { gap: var(--l); }
+  .stat-divider { display: none; }
+  .booking-title { font-size: 24px; }
+  .booking-header { padding: var(--l) var(--l) 0; }
+  .booking-divider { margin: 0 var(--l); }
+  .booking-body { padding: var(--l); }
+  .success-header { padding: var(--2xl) var(--l) var(--l); }
+  .success-body { padding: var(--l); }
+  .qr-section { padding: var(--l); }
+}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- NAV -->
+  <nav class="nav">
+    <div class="nav-inner">
+      <div class="nav-brand" @click="$router.push('/')">
+        <div class="nav-logo-mark">
+          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 19-9-9 19-2-8-8-2z"/></svg>
+        </div>
+        <span class="nav-brand-name">Biz<span>Axl</span> Events</span>
+      </div>
+      <div class="nav-links">
+        <router-link to="/" custom v-slot="{navigate}">
+          <button class="btn-tertiary" @click="navigate" style="min-width:auto;padding:8px 16px;">Browse Events</button>
+        </router-link>
+        <router-link to="/" custom v-slot="{navigate}">
+          <button class="btn-primary" @click="navigate" style="min-width:auto;">Get Started</button>
+        </router-link>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ROUTER VIEW -->
+  <main class="main">
+    <router-view></router-view>
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="footer">
+    <span>&#169; 2026 </span><span class="grad-text fw-semibold">BizAxl Events</span><span>. All rights reserved.</span>
+  </footer>
+
+</div>
+
+<!-- LUCIDE ICONS via CDN -->
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+
+<script>
+const {createApp, ref, onMounted, computed, nextTick, h, watch} = Vue;
+const {createRouter, createWebHashHistory, useRoute, useRouter, RouterLink} = VueRouter;
+
+/* ─────────────────────────────────────
+   FIRESTORE DATABASE SETUP & FALLBACK
+   ───────────────────────────────────── */
+let db = null;
+let useFirebase = false;
+
+try {
+  // Safe Firebase init with fallback
+  if (typeof firebase !== 'undefined') {
+    const firebaseConfig = {
+      apiKey: "AIzaSyFakeKey1234567890",
+      authDomain: "bizaxl-events.firebaseapp.com",
+      projectId: "bizaxl-events",
+      storageBucket: "bizaxl-events.appspot.com",
+      messagingSenderId: "1234567890",
+      appId: "1:1234567890:web:1234567890"
+    };
+    firebase.initializeApp(firebaseConfig);
+    db = firebase.firestore();
+    useFirebase = true;
+    console.log("Firebase Firestore active.");
+  }
+} catch (e) {
+  console.warn("Firestore not loaded. Using local storage / polling fallback.");
+}
+
+/* ─────────────────────────────────────
+   TENSORFLOW.JS RECOMMENDATION ENGINE
+   ───────────────────────────────────── */
+let tfModel = null;
+
+const getEventVector = (event) => {
+  const title = (event.title || '').toLowerCase();
+  if (title.includes('tech') || title.includes('code') || title.includes('develop') || title.includes('conference')) return [1.0, 0.0, 0.0];
+  if (title.includes('music') || title.includes('fest') || title.includes('band') || title.includes('starlight')) return [0.0, 1.0, 0.0];
+  if (title.includes('art') || title.includes('paint') || title.includes('draw') || title.includes('acrylic') || title.includes('workshop')) return [0.0, 0.0, 1.0];
+  return [0.33, 0.33, 0.33];
+};
+
+const initTFModel = async () => {
+  if (typeof tf === 'undefined') return;
+  try {
+    tfModel = tf.sequential();
+    tfModel.add(tf.layers.dense({ units: 8, activation: 'relu', inputShape: [3] }));
+    tfModel.add(tf.layers.dense({ units: 1, activation: 'sigmoid' }));
+    tfModel.compile({ optimizer: 'adam', loss: 'binaryCrossentropy' });
+
+    // Pretrain using profile preference if available
+    const saved = localStorage.getItem('user_interest_profile');
+    if (saved) {
+      const vec = JSON.parse(saved);
+      const xs = tf.tensor2d([vec], [1, 3]);
+      const ys = tf.tensor2d([[1.0]], [1, 1]);
+      await tfModel.fit(xs, ys, { epochs: 10, verbose: 0 });
+      xs.dispose();
+      ys.dispose();
+    }
+  } catch (e) {
+    console.warn("TensorFlow model init failed:", e);
+  }
+};
+
+const trainTFModel = async (event, target = 1.0) => {
+  if (!tfModel || typeof tf === 'undefined') return;
+  const vec = getEventVector(event);
+  try {
+    const xs = tf.tensor2d([vec], [1, 3]);
+    const ys = tf.tensor2d([[target]], [1, 1]);
+    await tfModel.fit(xs, ys, { epochs: 5, verbose: 0 });
+    xs.dispose();
+    ys.dispose();
+    localStorage.setItem('user_interest_profile', JSON.stringify(vec));
+  } catch (e) {
+    console.warn("TensorFlow training skipped:", e);
+  }
+};
+
+const scoreEventsList = async (eventsList) => {
+  if (!tfModel || typeof tf === 'undefined') return eventsList;
+  try {
+    const scored = await Promise.all(eventsList.map(async (event) => {
+      const vec = getEventVector(event);
+      const inputTensor = tf.tensor2d([vec], [1, 3]);
+      const prediction = tfModel.predict(inputTensor);
+      const score = (await prediction.data())[0];
+      inputTensor.dispose();
+      prediction.dispose();
+      return { ...event, recommendationScore: score };
+    }));
+    // Sort highest score first, fallback to original order
+    return scored.sort((a, b) => (b.recommendationScore || 0) - (a.recommendationScore || 0));
+  } catch (e) {
+    return eventsList;
+  }
+};
+
+
+/* ─────────────────────────────────────
+   LUCIDE ICON COMPONENT
+   ───────────────────────────────────── */
+const Icon = {
+  props: { name: String, size: { type: Number, default: 20 }, color: { type: String, default: 'currentColor' }, strokeWidth: { type: Number, default: 2 } },
+  mounted() { this.$nextTick(() => { if(window.lucide) lucide.createIcons({ attrs: { 'stroke-width': this.strokeWidth } }); }); },
+  updated() { this.$nextTick(() => { if(window.lucide) lucide.createIcons(); }); },
+  template: `<i :data-lucide="name" :style="{width:size+'px',height:size+'px',color:color,display:'inline-flex',flexShrink:0}" :stroke-width="strokeWidth"></i>`
+};
+
+
+/* ─────────────────────────────────────
+   COMPONENT 1: EVENT LIST
+   ───────────────────────────────────── */
+const EventList = {
+  template: `
+  <div>
+    <!-- HERO -->
+    <section class="hero anim-in">
+      <div class="hero-badge-wrap">
+        <span class="badge">
+          <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          Live Events Platform
+        </span>
+      </div>
+
+      <h1 class="hero-title">
+        Discover &amp; Book Your Next<br>
+        <span class="grad-text">Unforgettable Experience</span>
+      </h1>
+
+      <p class="hero-sub">
+        Browse curated events, secure your spot in seconds, and get an instant QR ticket delivered right here.
+      </p>
+
+      <div class="hero-actions">
+        <button class="btn-primary" @click="scrollToEvents" id="hero-browse-btn">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+          Browse Events
+        </button>
+        <button class="btn-secondary" @click="scrollToEvents" id="hero-schedule-btn">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          Schedule a Demo
+        </button>
+      </div>
+
+      <!-- Stats -->
+      <div class="hero-stats">
+        <div class="stat-item">
+          <div class="stat-value">{{ events.length }}</div>
+          <div class="stat-label">Live Events</div>
+        </div>
+        <div class="stat-divider"></div>
+        <div class="stat-item">
+          <div class="stat-value">QR</div>
+          <div class="stat-label">Instant Tickets</div>
+        </div>
+        <div class="stat-divider"></div>
+        <div class="stat-item">
+          <div class="stat-value">100%</div>
+          <div class="stat-label">Digital</div>
+        </div>
+      </div>
+
+      <!-- Feature list -->
+      <div style="display:flex;align-items:center;justify-content:center;gap:24px;margin-top:20px;flex-wrap:wrap;">
+        <div class="feature-item">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#00C950" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><polyline points="20 6 9 17 4 12"/></svg>
+          Instant QR tickets
+        </div>
+        <div class="feature-item">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#00C950" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><polyline points="20 6 9 17 4 12"/></svg>
+          Secure booking
+        </div>
+        <div class="feature-item">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#00C950" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><polyline points="20 6 9 17 4 12"/></svg>
+          Expert support team
+        </div>
+      </div>
+    </section>
+
+    <!-- Gradient divider -->
+    <hr class="grad-line" style="margin-bottom:40px;" id="events-section">
+
+    <!-- EVENTS SECTION -->
+    <div class="section-header">
+      <div>
+        <span class="badge" style="margin-bottom:8px;display:inline-flex;">
+          <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          Upcoming
+        </span>
+        <h2 class="section-title">All Events</h2>
+      </div>
+      <span style="font-size:14px;color:var(--gray-400);font-weight:500;">{{ events.length }} event{{ events.length !== 1 ? 's' : '' }} available</span>
+    </div>
+
+    <!-- Skeleton -->
+    <div v-if="loading" class="skeleton-grid">
+      <div class="skeleton-card" v-for="i in 3" :key="i">
+        <div class="skeleton-banner"></div>
+        <div class="skeleton-body">
+          <div class="skeleton-line" style="width:45%;height:10px;margin-bottom:14px;"></div>
+          <div class="skeleton-line" style="width:90%;height:18px;margin-bottom:8px;"></div>
+          <div class="skeleton-line" style="width:70%;height:18px;margin-bottom:20px;"></div>
+          <div class="skeleton-line" style="width:80%;height:12px;margin-bottom:8px;"></div>
+          <div class="skeleton-line" style="width:55%;height:12px;margin-bottom:24px;"></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding-top:16px;border-top:1px solid var(--gray-100);">
+            <div class="skeleton-line" style="width:80px;height:28px;margin:0;"></div>
+            <div class="skeleton-line" style="width:100px;height:36px;margin:0;border-radius:10px;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Events Grid -->
+    <div v-else class="events-grid">
+      <!-- Empty state -->
+      <div v-if="events.length === 0" class="empty-state">
+        <div class="empty-icon-wrap">
+          <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--navy-dark)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        </div>
+        <h3 class="empty-title">No events yet</h3>
+        <p class="empty-sub">Create a Ticketed Event in the Frappe Desk to see it listed here.</p>
+      </div>
+
+      <!-- Event Card -->
+      <div
+        v-for="(evt, idx) in events"
+        :key="evt.name"
+        class="event-card"
+        :style="{ animationDelay: idx * 0.07 + 's' }"
+        @click="viewEventDetail(evt)"
+        :id="'event-card-' + idx"
+      >
+        <div class="event-card-banner"></div>
+        <div class="event-card-body">
+          <div class="event-card-top">
+            <h3 class="event-card-title flex flex-col gap-1 items-start">
+              <span v-if="evt.recommendationScore && evt.recommendationScore > 0.6" class="text-[10px] uppercase font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-200 tracking-wider">✨ Recommended for You</span>
+              <span>{{ evt.title }}</span>
+            </h3>
+            
+            <div class="flex flex-col items-end gap-1 flex-shrink-0">
+              <span class="event-price-badge" :class="{ free: evt.price == 0 }">
+                {{ evt.price > 0 ? '&#8377;' + Number(evt.price).toLocaleString('en-IN') : 'FREE' }}
+              </span>
+              <span v-if="evt.dynamic_price && evt.dynamic_price != evt.price" class="text-[10px] text-zinc-400 line-through">
+                &#8377;{{ Number(evt.price).toLocaleString('en-IN') }}
+              </span>
+            </div>
+          </div>
+
+          <div class="event-card-meta">
+            <div class="event-meta-row">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--gray-400)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+              {{ fmtDate(evt.event_date) }}
+            </div>
+            
+            <!-- Real-Time Capacity seats available status -->
+            <div class="event-meta-row" v-if="evt.capacity">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--gray-400)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+              <span :class="{'text-amber-600 font-semibold animate-pulse': evt.capacity <= 10, 'text-zinc-600': evt.capacity > 10}">
+                {{ evt.capacity }} seats available
+              </span>
+            </div>
+          </div>
+
+          <p class="event-card-desc" v-if="evt.description">{{ strip(evt.description) }}</p>
+          <div style="flex:1" v-else></div>
+
+          <div class="event-card-footer">
+            <div class="event-price-display">
+              <!-- Dynamically Bounded Urgency Pricing Display -->
+              <div v-if="evt.dynamic_price && evt.dynamic_price > 0" class="flex flex-col">
+                <span class="text-xs font-semibold text-rose-500 uppercase tracking-wider mb-0.5" v-if="evt.dynamic_price > evt.price">⚡ Dynamic Price</span>
+                <span class="event-price-amount">&#8377;{{ Number(evt.dynamic_price).toLocaleString('en-IN') }}</span>
+              </div>
+              <div v-else-if="evt.price > 0" class="event-price-amount">&#8377;{{ Number(evt.price).toLocaleString('en-IN') }}</div>
+              <div class="event-price-free-txt" v-else>FREE</div>
+              <div class="event-price-per" v-if="evt.price > 0">per ticket</div>
+            </div>
+            
+            <button class="btn-primary" style="min-width:auto;padding:8px 16px;height:38px;font-size:13px;" @click.stop="viewEventDetail(evt)">
+              Book Now
+              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>`,
+
+  setup() {
+    const events = ref([]);
+    const loading = ref(true);
+    const router = useRouter();
+
+    const fmtDate = (d) => {
+      if (!d) return 'Date TBA';
+      return new Date(d).toLocaleDateString('en-IN', {
+        weekday: 'short', day: 'numeric', month: 'short', year: 'numeric',
+        hour: '2-digit', minute: '2-digit'
+      });
+    };
+
+    const strip = (html) => {
+      if (!html) return '';
+      const div = document.createElement('div');
+      div.innerHTML = html;
+      return div.textContent || div.innerText || '';
+    };
+
+    const scrollToEvents = () => {
+      document.getElementById('events-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+
+    const viewEventDetail = async (event) => {
+      // Record interest in TensorFlow.js Model
+      await trainTFModel(event, 1.0);
+      router.push('/book/' + event.name);
+    };
+
+    const fetchEvents = async () => {
+      try {
+        const r = await fetch('/api/method/event_platform.api.get_active_events');
+        const d = await r.json();
+        let list = d.message || [];
+        
+        // Sort & rank events using our TensorFlow recommendation model
+        events.value = await scoreEventsList(list);
+      } catch (e) {
+        console.error('Failed to load events:', e);
+      } finally {
+        loading.value = false;
+      }
+    };
+
+    onMounted(async () => {
+      await initTFModel();
+      await fetchEvents();
+
+      // Real-time capacity listener (Firestore sync)
+      let unsubscribeFirestore = null;
+      if (useFirebase && db) {
+        unsubscribeFirestore = db.collection("capacities").onSnapshot((snapshot) => {
+          snapshot.forEach((doc) => {
+            const data = doc.data();
+            const matchingEvent = events.value.find(e => e.name === doc.id);
+            if (matchingEvent && data.capacity !== undefined) {
+              matchingEvent.capacity = data.capacity;
+            }
+          });
+        });
+      }
+
+      // HTTP Polling Fallback (runs in background to synchronize seats if Firestore isn't connected)
+      const pollingInterval = setInterval(() => {
+        if (!useFirebase) {
+          fetchEvents();
+        }
+      }, 5000);
+
+      // Clean listeners on destroy
+      onMounted(() => {
+        return () => {
+          if (unsubscribeFirestore) unsubscribeFirestore();
+          clearInterval(pollingInterval);
+        };
+      });
+    });
+
+    return { events, loading, fmtDate, strip, scrollToEvents, viewEventDetail };
+  }
+};
+
+
+/* ─────────────────────────────────────
+   COMPONENT 2: BOOKING PAGE
+   ───────────────────────────────────── */
+const BookingPage = {
+  template: `
+  <div class="page-booking">
+    <button class="back-btn" @click="$router.push('/')" id="btn-back">
+      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+      Back to Events
+    </button>
+
+    <div class="booking-card">
+      <div class="booking-grad-top"></div>
+      <div class="booking-header">
+        <div class="booking-event-pill">
+          <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          {{ eid }}
+        </div>
+        <h1 class="booking-title">Complete Your<br>Registration</h1>
+        <p class="booking-sub">Secure your spot and receive a QR ticket instantly.</p>
+      </div>
+
+      <hr class="booking-divider">
+
+      <div class="booking-body">
+        <!-- Error -->
+        <div class="form-error" v-if="err">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#b91c1c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;margin-top:2px"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+          {{ err }}
+        </div>
+
+        <form @submit.prevent="submit" id="booking-form">
+          <div class="form-group">
+            <label class="form-label" for="field-name">Full Name <span style="color:#ef4444">*</span></label>
+            <input
+              id="field-name"
+              v-model="form.name"
+              type="text"
+              class="form-input"
+              placeholder="e.g. Rahul Sharma"
+              required
+              autocomplete="name"
+            >
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="field-email">Email Address <span style="color:#ef4444">*</span></label>
+            <input
+              id="field-email"
+              v-model="form.email"
+              type="email"
+              class="form-input"
+              placeholder="you@company.com"
+              required
+              autocomplete="email"
+            >
+          </div>
+
+          <!-- Order Summary with Dynamic Pricing details -->
+          <div class="order-summary">
+            <div class="order-summary-title">Order Summary</div>
+            <div class="order-row">
+              <span>Event Title</span>
+              <span style="font-weight:500;color:var(--navy-dark)">{{ eventDetail?.title || eid }}</span>
+            </div>
+            
+            <div class="order-row" v-if="eventDetail?.price > 0">
+              <span>Base Ticket Price</span>
+              <span style="font-weight:500;color:var(--navy-dark)">&#8377;{{ Number(eventDetail.price).toLocaleString('en-IN') }}</span>
+            </div>
+
+            <div class="order-row" v-if="eventDetail?.dynamic_price > eventDetail?.price">
+              <span class="text-rose-500 font-bold">Surge Pricing Adjustment</span>
+              <span class="text-rose-500 font-bold">+&#8377;{{ Number(eventDetail.dynamic_price - eventDetail.price).toLocaleString('en-IN') }}</span>
+            </div>
+
+            <div class="order-row total">
+              <span>Total Price Paid</span>
+              <span class="font-bold text-lg text-emerald-600">
+                {{ eventDetail?.dynamic_price > 0 ? '&#8377;' + Number(eventDetail.dynamic_price).toLocaleString('en-IN') : 'FREE' }}
+              </span>
+            </div>
+          </div>
+
+          <!-- Submit -->
+          <button
+            type="submit"
+            id="btn-confirm-booking"
+            class="btn-primary btn-submit-full"
+            :disabled="loading"
+          >
+            <div class="spinner" v-if="loading"></div>
+            <svg v-else xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12V22H4V12"/><path d="M22 7H2v5h20V7z"/><path d="M12 22V7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>
+            {{ loading ? 'Processing your ticket...' : 'Confirm &amp; Generate Ticket' }}
+          </button>
+
+          <!-- Security note -->
+          <div style="display:flex;align-items:center;justify-content:center;gap:6px;margin-top:12px;font-size:12px;color:var(--gray-400);">
+            <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            Secure booking powered by BizAxl
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>`,
+
+  setup() {
+    const route = useRoute();
+    const router = useRouter();
+    const form = ref({ name: '', email: '' });
+    const loading = ref(false);
+    const err = ref('');
+    const eventDetail = ref(null);
+    const eid = computed(() => route.params.id);
+
+    const loadEventDetail = async () => {
+      try {
+        const r = await fetch('/api/method/event_platform.api.get_active_events');
+        const d = await r.json();
+        const found = (d.message || []).find(e => e.name === eid.value);
+        if (found) {
+          eventDetail.value = found;
+        }
+      } catch (e) {
+        console.error("Failed to load event details:", e);
+      }
+    };
+
+    const submit = async () => {
+      if (!form.value.name.trim() || !form.value.email.trim()) {
+        err.value = 'Please fill in all required fields.';
+        return;
+      }
+      err.value = '';
+      loading.value = true;
+
+      const fd = new FormData();
+      fd.append('event', eid.value);
+      fd.append('customer_name', form.value.name.trim());
+      fd.append('customer_email', form.value.email.trim());
+
+      try {
+        const r = await fetch('/api/method/event_platform.api.book_ticket', {
+          method: 'POST',
+          body: fd,
+          headers: { 'X-Frappe-CSRF-Token': 'fetch' }
+        });
+        const d = await r.json();
+        if (d.message && d.message.ticket_id) {
+          // Increment ticket count on Firestore for real-time seat sync
+          if (useFirebase && db) {
+            const docRef = db.collection("capacities").doc(eid.value);
+            db.runTransaction(async (transaction) => {
+              const sfDoc = await transaction.get(docRef);
+              let cap = eventDetail.value?.capacity || 25;
+              if (sfDoc.exists) {
+                cap = sfDoc.data().capacity || cap;
+              }
+              transaction.set(docRef, { capacity: Math.max(0, cap - 1) }, { merge: true });
+            }).catch(e => console.warn("Firestore sync skipped:", e));
+          }
+
+          // Train TF model slightly to prioritize similar categories
+          if (eventDetail.value) {
+            await trainTFModel(eventDetail.value, 1.0);
+          }
+
+          router.push({
+            path: '/success/' + d.message.ticket_id,
+            query: {
+              qr: d.message.qr_token,
+              name: form.value.name.trim(),
+              email: form.value.email.trim(),
+              event: eid.value,
+              price: d.message.price
+            }
+          });
+        } else {
+          throw new Error(d._error_message || 'Booking failed. Please try again.');
+        }
+      } catch (e) {
+        err.value = e.message || 'An unexpected error occurred. Please try again.';
+        loading.value = false;
+      }
+    };
+
+    onMounted(loadEventDetail);
+
+    return { form, submit, loading, err, eid, eventDetail };
+  }
+};
+
+
+/* ─────────────────────────────────────
+   COMPONENT 3: SUCCESS PAGE (3D Ticket)
+   ───────────────────────────────────── */
+const SuccessPage = {
+  template: `
+  <div class="page-success">
+    <!-- SUCCESS BANNER -->
+    <div class="text-center mb-6">
+      <div class="success-icon-ring animate-bounce">
+        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#00C950" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+      </div>
+      <h1 class="success-title">You're Registered!</h1>
+      <p class="success-sub">Tap/Click the ticket below to flip it and view the entrance QR code.</p>
+    </div>
+
+    <!-- 3D FLIP TICKET WRAPPER -->
+    <div class="ticket-perspective w-full max-w-[360px] mx-auto mb-8">
+      <div 
+        class="ticket-container" 
+        :class="{ flipped: isFlipped }" 
+        @click="isFlipped = !isFlipped"
+      >
+        <!-- FRONT SIDE OF TICKET -->
+        <div class="ticket-side ticket-front p-6 flex flex-col justify-between select-none">
+          <div class="flex justify-between items-start">
+            <div class="flex items-center gap-2">
+              <div class="w-8 h-8 rounded bg-gradient-to-tr from-emerald-400 to-blue-600 flex items-center justify-center font-bold text-sm text-zinc-950">
+                BA
+              </div>
+              <span class="text-xs font-bold tracking-widest text-zinc-300 uppercase">BizAxl Pass</span>
+            </div>
+            <span class="text-[10px] bg-emerald-400/20 text-emerald-400 font-bold border border-emerald-400/40 px-2 py-0.5 rounded-full uppercase tracking-wider">Confirmed</span>
+          </div>
+
+          <div class="my-6">
+            <span class="text-[11px] text-zinc-400 uppercase tracking-widest block mb-1">Event Entry Access</span>
+            <h2 class="text-xl font-bold tracking-tight leading-tight text-white line-clamp-2">{{ eventName }}</h2>
+            <p class="text-xs text-zinc-300 mt-2 font-mono" v-if="eventObj?.event_date">{{ fmtDate(eventObj.event_date) }}</p>
+          </div>
+
+          <div class="border-t border-dashed border-zinc-700/60 pt-4 flex flex-col gap-3">
+            <div class="grid grid-cols-2 gap-4">
+              <div>
+                <span class="text-[10px] text-zinc-400 uppercase tracking-widest block">Attendee</span>
+                <span class="text-sm font-semibold text-white truncate block">{{ attendeeName }}</span>
+              </div>
+              <div>
+                <span class="text-[10px] text-zinc-400 uppercase tracking-widest block">Ticket Number</span>
+                <span class="text-sm font-mono text-white block">{{ ticketId }}</span>
+              </div>
+            </div>
+
+            <div class="flex justify-between items-center text-xs text-zinc-400 mt-1">
+              <span>Dynamic price paid:</span>
+              <span class="font-bold text-white text-sm">{{ pricePaid > 0 ? '&#8377;' + pricePaid : 'FREE' }}</span>
+            </div>
+          </div>
+
+          <div class="text-center pt-2 text-[10px] text-zinc-400 tracking-widest uppercase flex items-center justify-center gap-1.5 bg-zinc-900/40 rounded py-2 border border-zinc-800/40">
+            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m18 8 4 4-4 4"/><path d="M2 12h20"/><path d="m6 8-4 4 4 4"/></svg>
+            Click to Flip Card
+          </div>
+        </div>
+
+        <!-- BACK SIDE OF TICKET (QR Code) -->
+        <div class="ticket-side ticket-back p-6 flex flex-col justify-between select-none">
+          <div class="text-center">
+            <h3 class="text-sm font-bold uppercase tracking-wider text-zinc-400">Scan Entrance QR Code</h3>
+            <p class="text-[11px] text-zinc-500 mt-0.5">Show this at the entrance for seamless check-in</p>
+          </div>
+
+          <!-- QR canvas in frame -->
+          <div class="flex justify-center my-4">
+            <div class="p-2 border-2 border-zinc-100 rounded-2xl bg-white shadow-inner flex items-center justify-center">
+              <canvas id="qr-canvas" width="180" height="180"></canvas>
+            </div>
+          </div>
+
+          <div class="border-t border-dashed border-zinc-200 pt-4 text-center">
+            <div class="text-[11px] text-zinc-400 uppercase tracking-widest">Secure Entry Token</div>
+            <div class="text-xs font-mono text-zinc-700 mt-1 font-bold">{{ qrToken.substring(0, 16) }}</div>
+          </div>
+          
+          <div class="text-center text-[10px] text-zinc-400 tracking-widest uppercase flex items-center justify-center gap-1.5 bg-zinc-50 rounded py-2 border border-zinc-100">
+            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m18 8 4 4-4 4"/><path d="M2 12h20"/><path d="m6 8-4 4 4 4"/></svg>
+            Click to Flip Card
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- WALLET & CALENDAR ACTION BUTTONS -->
+    <div class="grid grid-cols-2 gap-4 mb-8">
+      <button 
+        class="bg-zinc-950 text-white rounded-xl hover:bg-zinc-900 font-bold px-4 py-3 flex items-center justify-center gap-2 border border-zinc-800 transition duration-150 active:scale-95 text-sm shadow-md"
+        @click="showWalletModal = true"
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        Add to Wallet
+      </button>
+
+      <button 
+        class="bg-zinc-100 text-zinc-800 hover:bg-zinc-200 rounded-xl font-bold px-4 py-3 flex items-center justify-center gap-2 border border-zinc-200 transition duration-150 active:scale-95 text-sm shadow-md"
+        @click="addToCalendar"
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        Add to Calendar
+      </button>
+    </div>
+
+    <!-- CHAT LOBBY COMPONENT -->
+    <div class="mt-8 border-t border-zinc-200 pt-8" id="chat-lobby-section">
+      <div class="bg-zinc-950 text-white rounded-2xl p-6 shadow-xl border border-emerald-500/20">
+        <div class="flex items-center gap-3 mb-6">
+          <span class="p-2 bg-emerald-500/10 rounded-xl text-emerald-400">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          </span>
+          <div>
+            <h3 class="text-lg font-bold tracking-tight">Attendee Lobby &amp; Chat</h3>
+            <p class="text-xs text-zinc-400">Exclusively for registered guests of this event.</p>
+          </div>
+        </div>
+
+        <!-- Messages Container -->
+        <div class="h-64 overflow-y-auto mb-4 p-4 bg-zinc-900 rounded-xl border border-zinc-800 flex flex-col gap-3 scroll-smooth" id="chat-box">
+          <div v-for="msg in chatMessages" :key="msg.id || msg.timestamp" class="flex flex-col gap-1">
+            <div class="flex items-center gap-2">
+              <span class="text-sm font-semibold text-emerald-400">{{ msg.sender }}</span>
+              <span class="text-[9px] bg-zinc-800 text-zinc-400 px-1.5 py-0.5 rounded border border-zinc-700 font-mono">{{ msg.ticket }}</span>
+              <span class="text-[9px] text-zinc-500 ml-auto">{{ fmtTime(msg.timestamp) }}</span>
+            </div>
+            <p class="text-sm text-zinc-200 bg-zinc-900 border border-zinc-800/40 p-2.5 rounded-lg ml-1 leading-relaxed">{{ msg.message }}</p>
+          </div>
+          <div v-if="chatMessages.length === 0" class="text-zinc-500 text-center py-12 text-sm">
+            No messages yet. Be the first to start the conversation!
+          </div>
+        </div>
+
+        <!-- Message Input Form -->
+        <form @submit.prevent="sendChatMessage" class="flex gap-2">
+          <input 
+            v-model="newMessage" 
+            type="text" 
+            class="flex-1 bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-emerald-500 text-white placeholder-zinc-500" 
+            placeholder="Type a message or introduce yourself..."
+            required
+          >
+          <button type="submit" class="bg-emerald-400 hover:bg-emerald-500 text-zinc-950 font-bold px-5 py-2.5 rounded-xl text-sm transition duration-150 flex items-center gap-2">
+            <span>Send</span>
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- SIMULATED WALLET POPUP MODAL -->
+    <div 
+      v-if="showWalletModal" 
+      class="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4"
+      @click.self="showWalletModal = false"
+    >
+      <div class="bg-zinc-900 w-full max-w-[340px] rounded-3xl overflow-hidden shadow-2xl border border-zinc-800 flex flex-col justify-between animate-in duration-200 fade-in slide-in-from-bottom-8">
+        <!-- Pass Header -->
+        <div class="p-6 bg-indigo-950 text-white flex justify-between items-center border-b border-indigo-900/40">
+          <div class="flex items-center gap-2">
+            <span class="text-indigo-400 text-xs font-bold uppercase tracking-widest">Apple Wallet Pass</span>
+          </div>
+          <button @click="showWalletModal = false" class="text-zinc-400 hover:text-white text-sm font-semibold">Cancel</button>
+        </div>
+
+        <!-- Card Mockup inside Modal -->
+        <div class="p-6 flex-1 flex flex-col gap-6 text-white bg-indigo-950/80">
+          <div>
+            <h4 class="text-sm font-bold text-zinc-400 uppercase tracking-widest">Event Pass</h4>
+            <h3 class="text-lg font-extrabold tracking-tight mt-1">{{ eventName }}</h3>
+          </div>
+
+          <div class="grid grid-cols-2 gap-4 border-t border-dashed border-indigo-900/60 pt-4">
+            <div>
+              <span class="text-[9px] text-zinc-400 uppercase tracking-wider block">Attendee</span>
+              <span class="text-sm font-bold block">{{ attendeeName }}</span>
+            </div>
+            <div>
+              <span class="text-[9px] text-zinc-400 uppercase tracking-wider block">Ticket Code</span>
+              <span class="text-sm font-mono block">{{ ticketId }}</span>
+            </div>
+          </div>
+
+          <div class="flex justify-center border-t border-indigo-900/40 pt-6">
+            <!-- Simulated PDF417 / Barcode representation -->
+            <div class="bg-white p-3 rounded-lg flex flex-col items-center gap-1.5">
+              <canvas id="modal-qr-canvas" width="140" height="140"></canvas>
+              <span class="text-[9px] font-mono text-zinc-500 uppercase tracking-wider">{{ qrToken.substring(0, 10) }}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Add Button -->
+        <div class="p-5 bg-zinc-900 border-t border-zinc-800/60 flex justify-center">
+          <button 
+            @click="addPassToWallet"
+            class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold w-full py-3 rounded-xl transition duration-150 shadow-md text-center flex items-center justify-center gap-2"
+          >
+            <span v-if="walletStatus === 'idle'">Add Pass to Mobile Wallet</span>
+            <span v-else-if="walletStatus === 'adding'" class="flex items-center gap-2">
+              <span class="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+              Syncing to Wallet...
+            </span>
+            <span v-else-if="walletStatus === 'added'" class="flex items-center gap-1 text-emerald-400 font-extrabold">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" class="animate-ping"><polyline points="20 6 9 17 4 12"/></svg>
+              Added Successfully!
+            </span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- BROWSE MORE LINK -->
+    <div class="text-center mt-8">
+      <router-link to="/" class="text-zinc-500 hover:text-zinc-700 font-bold transition duration-150 inline-flex items-center gap-1">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+        Browse More Events
+      </router-link>
+    </div>
+  </div>`,
+
+  setup() {
+    const route = useRoute();
+    const isFlipped = ref(false);
+    const showWalletModal = ref(false);
+    const walletStatus = ref('idle');
+    const chatMessages = ref([]);
+    const newMessage = ref('');
+    
+    const ticketId = computed(() => route.params.ticketId);
+    const qrToken = computed(() => route.query.qr || ticketId.value);
+    const attendeeName = computed(() => route.query.name || 'Guest');
+    const attendeeEmail = computed(() => route.query.email || '—');
+    const eventName = computed(() => route.query.event || '—');
+    const pricePaid = computed(() => route.query.price || '0');
+    
+    const eventObj = ref(null);
+
+    const fmtDate = (d) => {
+      if (!d) return 'Date TBA';
+      return new Date(d).toLocaleDateString('en-IN', {
+        weekday: 'short', day: 'numeric', month: 'short', year: 'numeric',
+        hour: '2-digit', minute: '2-digit'
+      });
+    };
+
+    const fmtTime = (ts) => {
+      if (!ts) return '';
+      const date = new Date(ts);
+      return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    };
+
+    const loadEventObject = async () => {
+      try {
+        const r = await fetch('/api/method/event_platform.api.get_active_events');
+        const d = await r.json();
+        eventObj.value = (d.message || []).find(e => e.name === eventName.value);
+      } catch (e) {
+        console.error(e);
+      }
+    };
+
+    const addToCalendar = () => {
+      if (!eventObj.value) return;
+      const title = eventObj.value.title || eventName.value;
+      const desc = `Ticket ID: ${ticketId.value}\\nAttendee: ${attendeeName.value}\\nEmail: ${attendeeEmail.value}`;
+      
+      const formatICSDate = (d) => {
+        const dateObj = d ? new Date(d) : new Date();
+        return dateObj.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+      };
+      
+      const start = formatICSDate(eventObj.value.event_date);
+      const end = formatICSDate(new Date((eventObj.value.event_date ? new Date(eventObj.value.event_date) : new Date()).getTime() + 2 * 60 * 60 * 1000));
+      
+      const icsContent = [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'PRODID:-//BizAxl//Events//EN',
+        'BEGIN:VEVENT',
+        `UID:${ticketId.value}`,
+        `DTSTAMP:${formatICSDate(new Date())}`,
+        `DTSTART:${start}`,
+        `DTEND:${end}`,
+        `SUMMARY:${title}`,
+        `DESCRIPTION:${desc}`,
+        'LOCATION:Venue Location',
+        'END:VEVENT',
+        'END:VCALENDAR'
+      ].join('\r\n');
+
+      const blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = `invite-${ticketId.value}.ics`;
+      link.click();
+    };
+
+    const generateQR = async (elementId) => {
+      await nextTick();
+      const canvas = document.getElementById(elementId);
+      if (canvas && window.QRCode) {
+        try {
+          await QRCode.toCanvas(canvas, qrToken.value, {
+            width: elementId === 'qr-canvas' ? 180 : 140,
+            margin: 2,
+            color: { dark: '#05133C', light: '#FFFFFF' }
+          });
+        } catch (e) {
+          console.warn('QR Code rendering failed:', e);
+        }
+      }
+    };
+
+    // Simulated Wallet Pass trigger
+    const addPassToWallet = () => {
+      walletStatus.value = 'adding';
+      setTimeout(() => {
+        walletStatus.value = 'added';
+        setTimeout(() => {
+          showWalletModal.value = false;
+          walletStatus.value = 'idle';
+        }, 1500);
+      }, 1200);
+    };
+
+    // Chat Lobby Messages Sync
+    const loadChats = () => {
+      if (useFirebase && db) {
+        db.collection("chats")
+          .where("event", "==", eventName.value)
+          .orderBy("timestamp", "asc")
+          .onSnapshot((snapshot) => {
+            const msgs = [];
+            snapshot.forEach(doc => msgs.push({ id: doc.id, ...doc.data() }));
+            chatMessages.value = msgs;
+            scrollChatToBottom();
+          });
+      } else {
+        // Fallback local storage chat sync
+        try {
+          const chats = JSON.parse(localStorage.getItem('bizaxl_chats') || '[]');
+          chatMessages.value = chats.filter(c => c.event === eventName.value);
+          scrollChatToBottom();
+        } catch (e) {
+          chatMessages.value = [];
+        }
+      }
+    };
+
+    const sendChatMessage = async () => {
+      if (!newMessage.value.trim()) return;
+
+      const chatObj = {
+        event: eventName.value,
+        sender: attendeeName.value,
+        email: attendeeEmail.value,
+        ticket: ticketId.value,
+        message: newMessage.value.trim(),
+        timestamp: new Date().toISOString()
+      };
+
+      if (useFirebase && db) {
+        try {
+          await db.collection("chats").add({
+            ...chatObj,
+            timestamp: firebase.firestore.FieldValue.serverTimestamp()
+          });
+        } catch (e) {
+          console.warn("Firestore write failed, falling back to local chat:", e);
+        }
+      } else {
+        try {
+          const chats = JSON.parse(localStorage.getItem('bizaxl_chats') || '[]');
+          chats.push(chatObj);
+          localStorage.setItem('bizaxl_chats', JSON.stringify(chats));
+          window.dispatchEvent(new Event('storage'));
+        } catch (e) {
+          console.error(e);
+        }
+      }
+
+      newMessage.value = '';
+    };
+
+    const scrollChatToBottom = () => {
+      nextTick(() => {
+        const chatBox = document.getElementById('chat-box');
+        if (chatBox) {
+          chatBox.scrollTop = chatBox.scrollHeight;
+        }
+      });
+    };
+
+    // Listen to local chats dynamically across tabs
+    window.addEventListener('storage', () => {
+      if (!useFirebase) {
+        loadChats();
+      }
+    });
+
+    // Generate QR when modal opens
+    watch(showWalletModal, (isOpen) => {
+      if (isOpen) {
+        setTimeout(() => generateQR('modal-qr-canvas'), 100);
+      }
+    });
+
+    onMounted(async () => {
+      await loadEventObject();
+      await generateQR('qr-canvas');
+      loadChats();
+    });
+
+    return {
+      ticketId,
+      qrToken,
+      attendeeName,
+      attendeeEmail,
+      eventName,
+      pricePaid,
+      eventObj,
+      isFlipped,
+      showWalletModal,
+      walletStatus,
+      chatMessages,
+      newMessage,
+      fmtDate,
+      fmtTime,
+      addToCalendar,
+      addPassToWallet,
+      sendChatMessage
+    };
+  }
+};
+
+
+/* ─────────────────────────────────────
+   ROUTER CONFIGURATION
+   ───────────────────────────────────── */
+const router = createRouter({
+  history: createWebHashHistory(),
+  routes: [
+    { path: '/', component: EventList },
+    { path: '/book/:id', component: BookingPage },
+    { path: '/success/:ticketId', component: SuccessPage }
+  ],
+  scrollBehavior() { return { top: 0 }; }
+});
+
+/* ─────────────────────────────────────
+   MOUNT APPLICATION
+   ───────────────────────────────────── */
+createApp({}).use(router).mount('#app');
+</script>
+</body>
+</html>
+{% endraw %}
